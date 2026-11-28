@@ -1,20 +1,16 @@
-import {sanitizeLayers,safeColor,safeGradient,gradientPaint} from "./design-layers.js";
+import {sanitizeLayers} from "./design-layers.js";
+import {cleanPageBackground,paintPageBackground} from "./page-background.js";
 const $=id=>document.getElementById(id);
 export function cleanDocument(doc){
   if(!doc||typeof doc!=="object"||!Array.isArray(doc.pages)||!doc.pages.length)return null;
   const dim=v=>Math.min(2560,Math.max(128,Math.round(Number(v)||1080)));
   return {slug:String(doc.slug||"custom").slice(0,100),name:String(doc.name||"Custom design").slice(0,100),category:String(doc.category||"social").slice(0,30),
     width:dim(doc.width),height:dim(doc.height),page:Math.max(0,Math.min(doc.pages.length-1,Math.floor(Number(doc.page)||0),19)),
-    pages:doc.pages.slice(0,20).map(p=>({background:p?.background?.type==="gradient"?{...safeGradient({...p.background,type:"linear"}),type:"gradient"}:{type:"solid",color:safeColor(p?.background?.color,"#ffffff")},layers:sanitizeLayers(p?.layers)})),
+    pages:doc.pages.slice(0,20).map(p=>({background:cleanPageBackground(p?.background),layers:sanitizeLayers(p?.layers)})),
     fields:Array.isArray(doc.fields)?doc.fields.slice(0,30).filter(f=>f&&/^[a-z0-9_]{1,50}$/i.test(f.key)).map(f=>({key:f.key,label:String(f.label||f.key).slice(0,100),example:String(f.example||"").slice(0,200)})):[]
   };
 }
-export function paintTemplateBackground(ctx,background,width,height){
-  if(!background)return;
-  ctx.save();
-  ctx.fillStyle=background.type==="gradient"?gradientPaint(ctx,{...background,type:"linear"},width,height):background.color;
-  ctx.fillRect(0,0,width,height);ctx.restore();
-}
+export const paintTemplateBackground=paintPageBackground;
 export function initTemplateLibrary({getDocument,applyDocument,changePage,drawPreview}){
   const dialog=$("template-dialog"),list=$("template-list"),query=$("template-search"),category=$("template-category"),preview=$("template-preview");
   let manifest=[],shown=60,selection=null,doc=null,seq=0;

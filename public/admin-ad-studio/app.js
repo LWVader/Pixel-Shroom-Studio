@@ -9,6 +9,7 @@ import {renderMarketingAd, initMarketing} from "./marketing-layout.js";
 import {updateCharacterSelection, initCharacterGallery} from "./character-gallery.js";
 import {initAITools} from "./ai-tools.js";
 import {syncSocialCopy, initSocialPublishing,useGeneratedVideo} from "./social-publish.js";
+import {cleanPageBackground,paintPageBackground,createBackgroundEditor} from "./page-background.js";
 import {initTemplateLibrary,cleanDocument,paintTemplateBackground} from "./template-library.js";
 import {createDesignLayers, sanitizeLayers} from "./design-layers.js";
 import {initEmojiPicker} from "./emoji-picker.js";
@@ -23,6 +24,7 @@ const OLD_BUNDLED_ARTWORK = "/assets/campaigns/orbit-roast.webp";
 const BUNDLED_LOGO = "/assets/pixel-shroom-logo-128.webp";
 state.layers = [];
 state.templateDocument = null;
+state.freeformBackground = null;
 state.palette = AdPalette.defaultPalette;
 state.paletteName = "";
 const defaults = {...state};
@@ -368,8 +370,9 @@ function draw(){if(!recording) updateCanvasSize();captionOverflow=false;if(state
 paintCanvas(h);
 if(state.layout==='freeform'){
   setText("fit-status","");setText("captionFit","Freeform designs use independent text layers.");
-  if(state.templateDocument)paintTemplateBackground(ctx,state.templateDocument.pages[state.templateDocument.page].background,864,h);
-  if(state.bgImage)paintArtwork(0,0,864,h);
+  const background=getFreeformBackground();
+  if(background)paintPageBackground(ctx,background,864,h,currentPageBackgroundImage());
+  else if(state.bgImage)paintArtwork(0,0,864,h);
   designLayers.paint(ctx,h,t/PLAYBACK_RATE);
   updatePlaybackClock();
   return;
@@ -527,6 +530,8 @@ function sync() {
   updateRenderRevision();
   designLayers.sync();
   templateLibrary?.sync();
+  backgroundEditor?.sync(state.layout==="freeform");
+  $("legacy-artwork-section").hidden=state.layout==="freeform";
   for (const button of document.querySelectorAll("[data-motion]")) {
     const selected = button.dataset.motion === state.motion;
     button.classList.toggle("selected", selected);
@@ -626,7 +631,7 @@ $("projectFile").onchange = async (event) => {
     state = {...defaults};
     for (const key of Object.keys(state)) if (Object.hasOwn(data, key)) state[key] = data[key];
     state.duration = Number(data.duration) * PLAYBACK_RATE;
-    sanitizeProject();
+    sanitizeProject(!Object.hasOwn(data,"freeformBackground"));
     orbit = Number.isFinite(Number(data.orbit)) ? Number(data.orbit) : 0;
     tilt = Math.max(-.8, Math.min(.8, Number(data.tilt) || 0));
     restoreCustomAssets();
@@ -688,6 +693,10 @@ $('export').onclick=async()=>{try{const blob=await renderAnimation();download(bl
 
 function assetsReady() {
   if (!designLayers.ready() || !FontLibrary.ready(state.captionFont)) return false;
+  if(state.layout==="freeform"&&getFreeformBackground()){
+    const bg=getFreeformBackground(),image=currentPageBackgroundImage();
+    return bg.type!=="image"||!!(image?.complete&&image.naturalWidth>0);
+  }
   const images = [brandLogo];
   images.push(backdrop, outerBackdrop);
   if (hasCharacter()) images.push(characterImage());
@@ -771,9 +780,24 @@ $("resetView").onclick = () => {
   sync();
 };
 
+let backgroundEditor;
+let pageBackgroundImage=null,pageBackgroundSource="";
+function getFreeformBackground(){const d=state.templateDocument;return d?d.pages[d.page]?.background:state.freeformBackground;}
+function currentPageBackgroundImage(){
+  const bg=getFreeformBackground(),src=bg?.type==="image"?bg.image:"";
+  if(src!==pageBackgroundSource){pageBackgroundSource=src;pageBackgroundImage=loadImage(src);}
+  return pageBackgroundImage;
+}
+function setFreeformBackground(bg){
+  if(state.layout!=="freeform"||recording)return;
+  const next=cleanPageBackground(bg),d=state.templateDocument;
+  if(d)state.templateDocument={...d,pages:d.pages.map((p,i)=>i===d.page?{...p,background:next}:p)};
+  else state.freeformBackground=next;
+  currentPageBackgroundImage();sync();
+}
 function applyTemplateDocument(doc){
   const d=cleanDocument(doc);if(!d||recording)return;state.layout="freeform";state.ratio="template";state.templateDocument=d;
-  state.layers=d.pages[d.page].layers;state.bgImage=null;state.outerImage=null;restoreCustomAssets();restartPreview();sync();
+  state.layers=d.pages[d.page].layers;state.freeformBackground=null;state.bgImage=null;state.outerImage=null;restoreCustomAssets();restartPreview();sync();
 }
 function changeTemplatePage(index){
   const d=state.templateDocument;if(!d||recording||!d.pages[index])return;
@@ -786,7 +810,7 @@ function showTemplatePreview(preview,d){
   designLayers.paint(pc,h,10,d.pages[0].layers);
 }
 let templateLibrary;
-function sanitizeProject() {
+function sanitizeProject(legacyBackground=false) {
   const textFields = {brand: 45, cta: 45, website: 60, headline: 600, socialTitle: 100, socialCaption: 25000,
     pinterestBoard: 100, characterName: 60};
   for (const [id, limit] of Object.entries(textFields)) {
@@ -810,6 +834,7 @@ function sanitizeProject() {
     : {};
   state.layers = sanitizeLayers(state.layers);
   state.templateDocument=cleanDocument(state.templateDocument);
+  state.freeformBackground=state.freeformBackground?cleanPageBackground(state.freeformBackground):null;
   if(state.templateDocument&&state.layout==="freeform"){const d=state.templateDocument;state.layers=d.pages[d.page].layers;}
   state.palette = AdPalette.normalize(state.palette) || defaults.palette;
   state.paletteName = typeof state.paletteName === "string" ? state.paletteName.trim().slice(0, 48) : "";
@@ -827,6 +852,10 @@ function sanitizeProject() {
   for (const key of ["bgImage", "outerImage", "logoImage", "characterImage"]) {
     const value = state[key];
     if (typeof value !== "string" || (value !== bundledImages[key] && !/^data:image\//.test(value))) state[key] = null;
+  }
+  if(legacyBackground&&state.layout==="freeform"&&state.templateDocument&&state.bgImage){
+    const d=state.templateDocument,bg=cleanPageBackground({type:"image",image:state.bgImage,fit:state.bgFit,zoom:state.bgZoom,x:state.bgX,y:state.bgY,color:"#ffffff"});
+    if(bg.type==="image")state.templateDocument={...d,pages:d.pages.map((p,i)=>i===d.page?{...p,background:bg}:p)};
   }
   if (state.model === "custom" && !state.characterImage) state.model = "shroom";
   state.characterName ||= "Custom character";
@@ -861,6 +890,12 @@ async function prepareExportSymbols() {
   requestPreview();
 }
 
+backgroundEditor=createBackgroundEditor({
+  getBackground:getFreeformBackground,setBackground:setFreeformBackground,prepareImage,toast,
+  getTarget:()=>({state,doc:state.templateDocument,bg:state.freeformBackground}),
+  isCurrent:target=>state.layout==="freeform"&&!recording&&state===target.state&&state.templateDocument===target.doc&&state.freeformBackground===target.bg,
+  hasLegacyImage:()=>!!(state.bgImage||state.outerImage),getFallbackColor:()=>paletteTheme.canvas
+});
 templateLibrary=initTemplateLibrary({getDocument:()=>state.layout==="freeform"?state.templateDocument:null,applyDocument:applyTemplateDocument,changePage:changeTemplatePage,drawPreview:showTemplatePreview});
 initCharacterGallery();
 initEmojiPicker();
@@ -873,7 +908,7 @@ initAITools({canvas,getState:()=>state,getSelected:designLayers.getSelected,prep
     const p=AdPalette.normalize(colors);if(!p)throw Error("Invalid AI palette.");state.palette=p;state.paletteName=name;
     if(state.layout==="freeform"){
       const roles=AdPalette.roles(p);
-      if(state.templateDocument){const d=state.templateDocument;state.templateDocument={...d,pages:d.pages.map((page,i)=>i===d.page?{...page,background:{type:"solid",color:roles.post}}:page)};}
+      setFreeformBackground({type:"solid",color:roles.post});
       const recolor=l=>l.type==="image"?l:l.type==="text"?{...l,color:roles.ink}:{...l,color:l.color==="transparent"?"transparent":roles.button,stroke:l.stroke==="transparent"?"transparent":roles.outline,gradient:l.gradient?{...l.gradient,from:roles.scene,to:roles.button}:null};
       designLayers.replaceLayers(state.layers.map(recolor));
     }
