@@ -27,6 +27,10 @@ test("AD Studio design layers fit a small viewport and can be edited without dra
   await page.locator("#layer-x").fill("20");
   await page.locator("#layer-x").press("Tab");
   await expect(page.locator("#layer-x")).toHaveValue("20");
+  await page.getByLabel("Creative layout").selectOption("freeform");
+  await expect(page.locator("#freeform-background-panel")).toBeVisible();
+  await page.locator("#page-background-mode").selectOption("gradient");
+  await expect(page.locator("#page-gradient-swatches")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);
   await page.setViewportSize({width:812,height:375});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(813);

@@ -48,3 +48,20 @@ test("every Canvix template and every page imports without losing elements",asyn
   assert.equal(pages,426);
   assert.equal(elementCount,5097);
 });
+
+test("page background model preserves local images and gradient settings, rejects remote URLs",async()=>{
+  const {cleanPageBackground,paintPageBackground}=await import("../public/admin-ad-studio/page-background.js");
+  const {cleanDocument}=await import("../public/admin-ad-studio/template-library.js");
+  const local="data:image/png;base64,YWJj";
+  const image=cleanPageBackground({type:"image",image:local,color:"#112233",fit:"contain",zoom:500,x:-50,y:110});
+  assert.deepEqual(image,{type:"image",image:local,color:"#112233",fit:"contain",zoom:250,x:0,y:100,name:"Background image"});
+  assert.deepEqual(cleanPageBackground({type:"image",image:"https://example.com/a.png",color:"#123456"}),{type:"solid",color:"#123456"});
+  const doc=cleanDocument({name:"Two pages",pages:[{background:image,layers:[]},{background:{type:"gradient",from:"#ffffff",to:"#000000",angle:90},layers:[]}]});
+  assert.equal(doc.pages[0].background.image,local);
+  assert.equal(doc.pages[1].background.type,"gradient");
+  // Whole-image fit retains native aspect ratio even with a stored cover-mode zoom.
+  const calls=[],ctx={save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},drawImage(...args){calls.push(args);}};
+  const bitmap={complete:true,naturalWidth:400,naturalHeight:200};
+  paintPageBackground(ctx,{...image,x:50,y:50},100,100,bitmap);
+  assert.deepEqual(calls[0],[bitmap,0,25,100,50]);
+});
