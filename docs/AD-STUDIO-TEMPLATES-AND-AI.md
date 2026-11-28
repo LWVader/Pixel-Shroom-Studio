@@ -6,6 +6,10 @@ The existing `/admin-ad-studio/` page contains the **Browse 366 templates** and 
 
 All 366 Canvix catalog entries (122 originals and 244 variants), all 426 pages, and all 5,097 source elements are imported into editable native layers. The browser fetches the manifest and template packs on demand. Search by title or category; preview a design, fill the smart fields where offered, and apply it. Multi-page designs have a page selector. Current page edits are saved when switching pages and all pages are included in the project JSON. PNG and video export capture the selected page. Original template dimensions are preserved, with odd pixel dimensions rounded to an even number for video compatibility. Social presets remain available. Rendering is adapted to Canvas 2D, not Canvix's React/Konva engine, so minor differences in fonts, typography, or shape rendering may occur. Fonts load from the existing font catalog when network access is available.
 
+### Save and download Freeform artwork
+
+Use **Download PNG** or **Download JPG** above the Freeform canvas to save the current page at the full canvas resolution. The artwork includes the background and visible design layers. JPG is exported at high quality with a white backing for any transparency. **Save project** continues to download editable JSON for reopening the project later.
+
 ### Backgrounds in Freeform
 
 The left sidebar contains a **Background** panel, modeled on Canvix's page-level solid and gradient controls. Choose a preset/custom color, a gradient with editable stops and direction, or upload/replace an image. Images can fill the page (crop), or show the entire image with no distortion and a configurable matte color. Zoom and position are available in fill mode. Remove an image to restore a solid background. Backgrounds are stored with the active template page (or a standalone freeform project) and render behind the independent layers for PNG, MP4 and social previews. Other template pages are unchanged. Full-page artwork layers can still obscure the background; hide the covering layer if necessary.

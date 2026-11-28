@@ -177,3 +177,10 @@ body[data-ad-layout="freeform"] .popout-tools,body[data-ad-layout="freeform"] .m
 #page-background-remove{width:100%;min-height:44px;color:#ffc5c5;border-color:#814f56}
 #page-image-name{overflow-wrap:anywhere}
 #page-background-status:empty{display:none}
+
+/* Direct artwork export is visible above the Freeform canvas, separate from project JSON. */
+.freeform-image-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;margin:12px 0;background:#202820;border:1px solid #415444;border-radius:9px;min-width:0}
+.still-export-copy{display:grid;gap:4px;min-width:0}.still-export-copy strong{font-size:14px;color:#edf1ee}.still-export-copy small{font-size:12px;color:#c1cdc3;line-height:1.4}
+.still-export-buttons{display:flex;gap:8px;flex-wrap:wrap}.still-export-buttons button{min-height:44px;white-space:nowrap;padding:10px 14px}.still-export-buttons button:focus-visible{outline:2px solid #b8ff65;outline-offset:3px}
+#freeform-export-status{flex-basis:100%;margin:0;color:#cde4bf;overflow-wrap:anywhere}#freeform-export-status:empty{display:none}
+@media(max-width:650px){.still-export-buttons{width:100%}.still-export-buttons button{flex:1}.freeform-image-actions{padding:12px}}

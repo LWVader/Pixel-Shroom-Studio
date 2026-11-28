@@ -532,6 +532,7 @@ function sync() {
   templateLibrary?.sync();
   backgroundEditor?.sync(state.layout==="freeform");
   $("legacy-artwork-section").hidden=state.layout==="freeform";
+  $("freeform-image-actions").hidden=state.layout!=="freeform";
   for (const button of document.querySelectorAll("[data-motion]")) {
     const selected = button.dataset.motion === state.motion;
     button.classList.toggle("selected", selected);
@@ -645,7 +646,26 @@ $("projectFile").onchange = async (event) => {
   }
 };
 $('snapshot').onclick=()=>{if(!assetsReady())return toast('Wait for your images and selected font to load.');draw();if(captionOverflow)return toast('Shorten the on-image copy before exporting.');canvas.toBlob(b=>download(b,state.layout==='marketing'?'campaign-ad.png':'popout-frame.png'),'image/png')};
-async function renderStillImage() {
+let downloadingFreeformImage=false;
+async function downloadFreeformImage(mime){
+  if(downloadingFreeformImage||state.layout!=="freeform")return;
+  const buttons=[$("download-freeform-png"),$("download-freeform-jpg")],status=$("freeform-export-status");
+  const revision=renderRevision,doc=state.templateDocument,extension=mime==="image/jpeg"?"jpg":"png";
+  downloadingFreeformImage=true;buttons.forEach(b=>b.disabled=true);
+  status.textContent="Preparing "+extension.toUpperCase()+"…";
+  try{
+    const blob=await renderStillImage(mime);
+    if(revision!==renderRevision||state.layout!=="freeform")throw Error("The design changed during export. Download again.");
+    const slug=(doc?.name||"pixel-shroom-design").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80)||"pixel-shroom-design";
+    const filename=slug+(doc&&doc.pages.length>1?"-page-"+(doc.page+1):"")+"-"+canvas.width+"x"+canvas.height+"."+extension;
+    download(blob,filename);status.textContent=extension.toUpperCase()+" downloaded · "+canvas.width+" × "+canvas.height+" px";
+  }catch(error){status.textContent=error.message||"Image export failed.";toast(status.textContent);}
+  finally{downloadingFreeformImage=false;buttons.forEach(b=>b.disabled=false);}
+}
+$("download-freeform-png").onclick=()=>downloadFreeformImage("image/png");
+$("download-freeform-jpg").onclick=()=>downloadFreeformImage("image/jpeg");
+async function renderStillImage(mime="image/png") {
+  if(!["image/png","image/jpeg"].includes(mime))throw Error("Choose PNG or JPG.");
   if (recording) throw Error("Wait for the current video render to finish.");
   // Direct navigation to #publish starts before the bundled artwork loads.
   // Wait briefly for the assets instead of showing an empty preview.
@@ -657,7 +677,17 @@ async function renderStillImage() {
   updateCanvasSize();
   draw();
   if (captionOverflow) throw Error("Shorten the on-image copy before capturing the post.");
-  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error("Could not create the still image.")), "image/png"));
+  // The social publisher continues to request PNG by default. A JPEG has
+  // no alpha channel, so composite onto white if the canvas contains transparency.
+  let output=canvas;
+  if(mime==="image/jpeg"){
+    output=document.createElement("canvas");output.width=canvas.width;output.height=canvas.height;
+    const jpg=output.getContext("2d");jpg.fillStyle="#ffffff";jpg.fillRect(0,0,output.width,output.height);jpg.drawImage(canvas,0,0);
+  }
+  return new Promise((resolve,reject)=>output.toBlob(blob=>{
+    if(!blob||blob.type!==mime)return reject(Error("Could not create the requested image format."));
+    resolve(blob);
+  },mime,mime==="image/jpeg"?.95:undefined));
 }
 async function renderAnimation(onProgress = () => {}, {publish = false, announce = () => {}} = {}) {
   if (recording) throw Error("Already recording.");

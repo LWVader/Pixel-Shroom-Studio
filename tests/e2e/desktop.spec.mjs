@@ -714,6 +714,8 @@ test("Freeform background changes preserve layers, page isolation, project files
   await page.getByLabel("Creative layout").selectOption("freeform");
   await expect(page.locator("#freeform-background-panel")).toBeVisible();
   await expect(page.locator("#legacy-artwork-section")).toBeHidden();
+  await expect(page.getByRole("button",{name:"Download PNG",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Download JPG",exact:true})).toBeVisible();
   await page.locator("#design-add-shape").click();
   await page.locator("#layer-shape").selectOption("none");
   await page.locator("#layer-color").fill("#00ff00");
@@ -728,10 +730,16 @@ test("Freeform background changes preserve layers, page isolation, project files
   await expect.poll(()=>sample(10,10)).toEqual([255,255,255]);
   await expect.poll(()=>sample(540,675)).toEqual([255,0,0]);
   await expect(page.locator("#design-layer-count")).toHaveText("1 / 64");
-  const [png]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download PNG frame"}).click()]);
+  const [png]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download PNG",exact:true}).click()]);
+  expect(png.suggestedFilename()).toBe("pixel-shroom-design-1080x1350.png");
   const {readFile}=await import("node:fs/promises");const bytes=await readFile(await png.path());expect(bytes.readUInt32BE(16)).toBe(1080);
   const exported=await page.evaluate(async data=>{const image=await createImageBitmap(new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],{type:"image/png"}));const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);return [[10,10],[540,675],[200,250]].map(([x,y])=>Array.from(c.getContext("2d").getImageData(x,y,1,1).data).slice(0,3).map(v=>v>128?255:0));},bytes.toString("base64"));
   expect(exported).toEqual([[255,255,255],[255,0,0],[0,255,0]]);
+  const [jpg]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download JPG",exact:true}).click()]);
+  expect(jpg.suggestedFilename()).toBe("pixel-shroom-design-1080x1350.jpg");
+  const jpeg=await readFile(await jpg.path());expect([...jpeg.subarray(0,2)]).toEqual([255,216]);
+  const jpgResult=await page.evaluate(async data=>{const image=await createImageBitmap(new Blob([Uint8Array.from(atob(data),x=>x.charCodeAt(0))],{type:"image/jpeg"}));const c=document.createElement("canvas");c.width=image.width;c.height=image.height;c.getContext("2d").drawImage(image,0,0);return {width:image.width,height:image.height,pixels:[[10,10],[540,675],[200,250]].map(([x,y])=>Array.from(c.getContext("2d").getImageData(x,y,1,1).data).slice(0,3).map(v=>v>128?255:0))};},jpeg.toString("base64"));
+  expect(jpgResult).toEqual({width:1080,height:1350,pixels:[[255,255,255],[255,0,0],[0,255,0]]});
   const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Save project",exact:true}).click()]);
   const saved=JSON.parse(await readFile(await download.path(),"utf8"));expect(saved.freeformBackground.type).toBe("image");expect(saved.layers).toHaveLength(1);
   await page.reload();await page.locator("#projectFile").setInputFiles({name:"background-project.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(saved))});
@@ -755,5 +763,7 @@ test("Freeform background changes preserve layers, page isolation, project files
   await expect(page.locator("#page-background-color")).toHaveValue("#123456");
   await page.locator("#template-page").selectOption("1");
   await expect(page.locator("#page-image-name")).toHaveText("page-two.png");
+  const [templateJpg]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Download JPG",exact:true}).click()]);
+  expect(templateJpg.suggestedFilename()).toBe("startup-pitch-deck-page-2-1920x1080.jpg");
   expect(errors).toEqual([]);
 });
