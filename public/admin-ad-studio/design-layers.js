@@ -37,7 +37,7 @@ export function sanitizeLayers(input) {
   }).filter(l => l.type !== "image" || l.image);
 }
 
-export function createDesignLayers({getLayers, setLayers, canvas, getHeight, getPalette, prepareImage, requestPreview, toast, loadFont=()=>Promise.resolve()}) {
+export function createDesignLayers({getLayers, setLayers, canvas, getHeight, getPalette, prepareImage, requestPreview, toast, loadFont=()=>Promise.resolve(),fontReady=()=>true}) {
   let selected = null, undo = [], redo = [], current = null, drag = null;
   const $ = id => document.getElementById(id);
   const list = $("design-layer-list"), form = $("design-layer-properties");
@@ -213,5 +213,11 @@ export function createDesignLayers({getLayers, setLayers, canvas, getHeight, get
     update(read().map(i=>i.id===l.id?{...i,x:clamp(l.x+(p.x-drag.p.x)/WIDTH,l.template?-2:0,l.template?3:1-l.w,l.x),y:clamp(l.y+(p.y-drag.p.y)/getHeight(),l.template?-2:0,l.template?3:1-l.h,l.y)}:i),{remember:false,refresh:false});return true;
   }
   function end(){if(!drag)return false;drag=null;sync();return true;}
-  return {sync,paint,start,dragMove,end,getSelected:active,addLayer:add,updateSelected:patch=>{const l=active();if(l)update(sanitizeLayers(read().map(item=>item.id===l.id?{...item,...patch}:item)));},replaceLayers:next=>{selected=null;update(sanitizeLayers(next));},hasAnimation:()=>read().some(l=>!l.hidden&&l.animation!=="none"),ready:()=>read().filter(l=>l.type==="image"&&!l.hidden).every(l=>{const i=getImage(l.image);return i.complete&&i.naturalWidth>0;})};
+  return {sync,paint,start,dragMove,end,getSelected:active,addLayer:add,updateSelected:patch=>{const l=active();if(l)update(sanitizeLayers(read().map(item=>item.id===l.id?{...item,...patch}:item)));},replaceLayers:next=>{selected=null;update(sanitizeLayers(next));},hasAnimation:()=>read().some(l=>!l.hidden&&l.animation!=="none"),ready:()=>read().every(layer => {
+    if (layer.hidden) return true;
+    if (layer.type === "text") return fontReady(layer.font);
+    if (layer.type !== "image") return true;
+    const image = getImage(layer.image);
+    return image.complete && image.naturalWidth > 0;
+  })};
 }

@@ -41,7 +41,10 @@ const designLayers = createDesignLayers({
     updateRenderRevision();
   },
   canvas, getHeight: logicalHeightAccessor, getPalette: () => paletteTheme,
-  prepareImage, requestPreview, toast, loadFont: family=>FontLibrary.catalogReady.then(()=>FontLibrary.load(family))
+  prepareImage, requestPreview, toast,
+  loadFont: family => FontLibrary.valid(family)
+    ? FontLibrary.load(family) : FontLibrary.catalogReady.then(() => FontLibrary.load(family)),
+  fontReady: FontLibrary.readyForLayer
 });
 function logicalHeightAccessor(){return canvas.height * 864 / canvas.width;}
 const syncPaletteEditor = AdPalette.editor((colors, name) => {

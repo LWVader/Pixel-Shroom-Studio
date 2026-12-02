@@ -2,7 +2,10 @@ import {state, requestPreview} from "./app.js";
 
 export const FontLibrary = (() => {
   const system = ["Arial", "Comic Sans MS", "Verdana", "Georgia", "Times New Roman", "Courier New", "Trebuchet MS", "Tahoma"];
-  const known = new Set(system);
+  const bundled = new Map([
+    ["Henny Penny", "/admin-ad-studio/assets/fonts/henny-penny-latin-400-normal.woff2"]
+  ]);
+  const known = new Set([...system, ...bundled.keys()]);
   const loaded = new Map(system.map(family => [family, "system"]));
   const pending = new Map();
   let catalog = [];
@@ -13,7 +16,11 @@ export const FontLibrary = (() => {
     const select = get("captionFont");
     const query = get("fontSearch").value.toLowerCase();
     const current = typeof state === "undefined" ? "Arial" : state.captionFont;
-    const list = [...system.map(family => ({family, category: "System"})), ...catalog]
+    const list = [
+      ...system.map(family => ({family, category: "System"})),
+      ...Array.from(bundled.keys(), family => ({family, category: "Bundled"})),
+      ...catalog.filter(({family}) => !bundled.has(family))
+    ]
       .filter(({family}) => family.toLowerCase().includes(query) || family === current);
     select.replaceChildren(...list.map(({family, category}) => new Option(family + " · " + category, family)));
     select.value = current;
@@ -40,12 +47,24 @@ export const FontLibrary = (() => {
     }
   }
 
+  async function loadBundled(family, url) {
+    try {
+      const face = new FontFace(family, `url("${url}") format("woff2")`, {weight: "400"});
+      document.fonts.add(await face.load());
+      return "regular";
+    } catch {
+      return "";
+    }
+  }
+
   async function load(family) {
     if (loaded.has(family)) return loaded.get(family);
     if (pending.has(family)) return pending.get(family);
     if (!known.has(family)) return "";
     const task = (async () => {
-      const result = await stylesheet(family, [400, 700]) ? "both" : await stylesheet(family, [400]) ? "regular" : "";
+      const result = bundled.has(family)
+        ? await loadBundled(family, bundled.get(family))
+        : await stylesheet(family, [400, 700]) ? "both" : await stylesheet(family, [400]) ? "regular" : "";
       if (result) {
         loaded.set(family, result);
         generation++;
@@ -99,8 +118,9 @@ export const FontLibrary = (() => {
     options();
   }).catch(() => {
     options();
-    get("fontStatus").textContent = "Font catalog unavailable. System fonts still work.";
+    get("fontStatus").textContent = "Online font catalog unavailable. Built-in fonts still work.";
   });
   return {sync, load, weight, catalogReady, ready: family => loaded.has(family), valid: family => known.has(family),
+    readyForLayer: family => !bundled.has(family) || loaded.has(family),
     get generation() { return generation; }};
 })();
