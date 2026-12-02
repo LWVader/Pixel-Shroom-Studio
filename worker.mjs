@@ -1,4 +1,4 @@
-import {holidayCardsRoute} from './lib/holiday-cards.mjs';
+import {ADMIN_HOLIDAY_CARD_PATH, adminHolidayCardsRoute, holidayCardsRoute} from './lib/holiday-cards.mjs';
 import {cleanupHolidayCards, HOLIDAY_CARD_PATH} from './lib/holiday-card-payments.mjs';
 import {campaignIdPattern, portfolioImage, portfolioItem, portfolioList, protectPortfolioPreview, savePortfolio} from "./lib/portfolio.mjs";
 import {campaignPage} from "./lib/campaign-page.mjs";
@@ -393,11 +393,15 @@ export default {
     const isAdminPortfolio = url.pathname === "/api/admin/portfolio" || url.pathname.startsWith("/api/admin/portfolio/");
     const isStripeStatus = url.pathname === "/api/admin/stripe";
     const isMonthlyAdmin = url.pathname === "/api/admin/monthly-delivery";
+    const isHolidayCardAdmin = url.pathname === ADMIN_HOLIDAY_CARD_PATH;
     const isSocialApi = url.pathname.startsWith("/api/ad-studio/social/");
     const isAiApi = url.pathname.startsWith("/api/ad-studio/ai/");
-    if (isEditor || isAdminApi || isAdminPortfolio || isStripeStatus || isMonthlyAdmin || isSocialApi || isAiApi) {
+    if (isEditor || isAdminApi || isAdminPortfolio || isStripeStatus || isMonthlyAdmin || isHolidayCardAdmin || isSocialApi || isAiApi) {
       const user = await adminUser(request, env, url);
       if (!user) {
+        if (isHolidayCardAdmin && request.method === "GET") {
+          return Response.redirect(new URL("/admin.html", url.origin), 302);
+        }
         if (isEditor && (!url.pathname.split("/").at(-1) || url.pathname.endsWith(".html"))) {
           return Response.redirect(new URL("/admin.html#ad-studio-view", url.origin), 302);
         }
@@ -407,6 +411,7 @@ export default {
       if (isAdminApi) return adminCampaignRoute(request, env, url);
       if (isStripeStatus) return stripeStatusRoute(request, env);
       if (isMonthlyAdmin) return monthlyAdminRoute(request, env, url);
+      if (isHolidayCardAdmin) return adminHolidayCardsRoute(request, env);
       if (isSocialApi) return socialRoute(request, env, url, user);
       if(isAiApi){
         const action=url.pathname.slice("/api/ad-studio/ai/".length);
