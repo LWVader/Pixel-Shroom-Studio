@@ -1,3 +1,5 @@
+import {holidayCardsRoute} from './lib/holiday-cards.mjs';
+import {cleanupHolidayCards, HOLIDAY_CARD_PATH} from './lib/holiday-card-payments.mjs';
 import {campaignIdPattern, portfolioImage, portfolioItem, portfolioList, protectPortfolioPreview, savePortfolio} from "./lib/portfolio.mjs";
 import {campaignPage} from "./lib/campaign-page.mjs";
 import {authenticatedAdmin} from "./lib/admin-access.mjs";
@@ -357,6 +359,7 @@ async function monthlyAdminRoute(request, env, url) {
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(cleanupHolidayCards(env).catch(() => console.error('Holiday card cleanup unavailable.')));
     ctx.waitUntil(deliverMonthlyQueue(env).catch(() => console.error("Monthly delivery queue unavailable.")));
   },
   async fetch(request, env) {
@@ -371,6 +374,9 @@ export default {
     // access checks so the assets binding cannot resolve an alternate admin URL.
     if (!/^\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]*$/.test(url.pathname)) {
       return apiError("Page not found.", 404);
+    }
+    if (url.pathname === HOLIDAY_CARD_PATH || url.pathname.startsWith(HOLIDAY_CARD_PATH+"/")) {
+      return holidayCardsRoute(request, env, url);
     }
     if (url.pathname === "/api/campaign-orders") return buyerRoute(request, env, url);
     if (url.pathname === "/api/stripe/monthly-webhook") return monthlyWebhookRoute(request, env);
