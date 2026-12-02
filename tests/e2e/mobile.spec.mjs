@@ -1,5 +1,31 @@
 import {expect, test} from "@playwright/test";
 
+test("holiday card page fits phone widths", async ({page}) => {
+  await page.goto("/holiday-cards");
+  await expect(page.getByRole("heading", {name: "Send a little holiday magic."})).toBeVisible();
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({width, height:844});
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await expect(page.locator(".new-year-ribbon")).toHaveCSS("transform", "none");
+  await expect(page.locator("#editor")).toBeVisible();
+  await expect(page.getByRole("button", {name: "Continue to Stripe · $2.95"})).toBeVisible();
+  await page.setViewportSize({width:320,height:844});
+  await page.locator(".hero-art .open-button").click();
+  await expect(page.locator(".hero-art .holiday-card-stage")).toHaveClass(/is-open/);
+  await expect(page.locator(".hero-art .holiday-card-cover")).toHaveCSS("visibility", "hidden");
+  const cardBounds=await page.locator(".hero-art .holiday-card-right").evaluate(element=>{
+    const {left,right,width,height}=element.getBoundingClientRect();
+    return {left,right,width,height,position:getComputedStyle(element).position};
+  });
+  expect(cardBounds.left).toBeGreaterThanOrEqual(0);
+  expect(cardBounds.right).toBeLessThanOrEqual(320);
+  expect(cardBounds.width).toBeGreaterThan(200);
+  expect(cardBounds.width).toBeLessThanOrEqual(350);
+  expect(cardBounds.width/cardBounds.height).toBeCloseTo(5/7,1);
+  expect(cardBounds.position).toBe("relative");
+});
+
 test("mobile homepage fits the viewport and the footer login opens", async ({page}) => {
   await page.goto("/");
   await expect(page.locator(".hero h1")).toBeVisible();
