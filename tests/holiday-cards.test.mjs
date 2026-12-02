@@ -181,3 +181,13 @@ test('flight switches to anchored splat, held impact, gravity slide, landing and
  button.events.click();const cancelled=animations.at(-1);button.events.click();cancelled.onfinish();assert.equal(button['aria-expanded'],'false');assert.ok(!stage.classes.has('is-opening'));assert.ok(!stage.classes.has('is-open'));
 });
 
+
+test('the homepage examples show Candy Winter Village with an interactive top card', async () => {
+ const html=await (await worker.fetch(new Request(origin+root),{})).text();
+ const hero=html.split('<div class="hero-art">')[1].split('</section>')[0];
+ assert.match(hero,/card card-cover candy-village illustrated-cover/);
+ assert.match(hero,/>Open card<\/button>/);
+ const sharing=html.split('<div class="sharing-image"')[1].split('<div class="sharing-copy"')[0];
+ assert.match(sharing,/class="sharing-card"><img src="\/assets\/holiday-cards\/candy-village\.webp"/);
+ assert.match(html,/value="evergreen" checked/);
+});
