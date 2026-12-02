@@ -170,12 +170,39 @@ export function createDesignLayers({getLayers, setLayers, canvas, getHeight, get
         const fontFamily=l.font==="Noto Emoji"?'Noto Emoji':l.font;
         const style={text:l.text,fontFamily,bold:l.bold,italic:l.italic,letterSpacing:l.letterSpacing,lineHeight:l.lineHeight,fontSize:l.fontSize};
         const face=s=>(s.italic?"italic ":"")+(s.bold?"700 ":"400 ")+s.fontSize+'px '+(s.fontFamily==="Noto Emoji"?'"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Noto Emoji"':'"'+s.fontFamily+'", "Noto Emoji"')+', sans-serif';
-        const measure=(text,s)=>{ctx.font=face(s);ctx.letterSpacing=s.letterSpacing+"px";return ctx.measureText(text).width;};
-        const fs=l.autoFit?fitFontSize(style,{width:w,height:h},measure):l.fontSize;
-        const s={...style,fontSize:fs}; const rows=wrapLines(l.text,w,s,measure);
-        ctx.font=face(s);ctx.letterSpacing=l.letterSpacing+"px";ctx.fillStyle=l.color;ctx.textAlign=l.align==="justify"?"left":l.align;ctx.textBaseline="top";
+        const setFont=s=>{ctx.font=face(s);ctx.letterSpacing=s.letterSpacing+"px";};
+        ctx.textAlign=l.align==="justify"?"left":l.align;
+        ctx.textBaseline="top";
+        const measure=(text,s)=>{setFont(s);return ctx.measureText(text).width;};
+        const layout=(rows,s)=>{
+          setFont(s);
+          const metrics=rows.map(row=>ctx.measureText(row));
+          const size=s.fontSize;
+          const ascent=Math.max(0,...metrics.map(m=>m.actualBoundingBoxAscent||0));
+          const descent=Math.max(0,...metrics.map(m=>m.actualBoundingBoxDescent||0));
+          const offset=ascent>0?ascent+1:0;
+          const ruleHeight=Math.max(1,size*.045);
+          const ruleY=l.strike?size*.5:l.underline?Math.max(size*.93,descent+1):0;
+          // Measure the ink from the baseline actually used to draw each row.
+          const bottom=Math.max(descent,l.underline||l.strike?ruleY+ruleHeight:0);
+          const step=Math.max(size*s.lineHeight,offset+bottom);
+          const height=rows.length?offset+(rows.length-1)*step+bottom+1:0;
+          return {metrics,offset,step,ruleY,ruleHeight,height};
+        };
+        const fs=l.autoFit?fitFontSize(style,{width:w,height:h},measure,(rows,s)=>layout(rows,s).height):l.fontSize;
+        const s={...style,fontSize:fs};
+        const rows=wrapLines(l.text,w,s,measure);
+        const {metrics,offset,step,ruleY,ruleHeight}=layout(rows,s);
+        ctx.fillStyle=l.color;
         const anchor=l.align==="center"?w/2:l.align==="right"?w:0;
-        for(let i=0;i<rows.length;i++){const y=i*fs*s.lineHeight;ctx.fillText(rows[i],anchor,y,w);if(l.underline||l.strike){const width=measure(rows[i],s);ctx.fillRect(anchor-(l.align==="center"?width/2:l.align==="right"?width:0),y+fs*(l.strike?.5:.93),width,Math.max(1,fs*.045));}}
+        for(let i=0;i<rows.length;i++){
+          const y=offset+i*step;
+          ctx.fillText(rows[i],anchor,y,w);
+          if(l.underline||l.strike){
+            const width=metrics[i].width;
+            ctx.fillRect(anchor-(l.align==="center"?width/2:l.align==="right"?width:0),y+ruleY,width,ruleHeight);
+          }
+        }
       }else if(l.type==="line"){
         ctx.strokeStyle=l.stroke;ctx.lineWidth=Math.max(.5,l.strokeWidth);ctx.lineCap="round";if(l.dashed)ctx.setLineDash([l.strokeWidth*2.2,l.strokeWidth*1.8]);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w,0);ctx.stroke();
         ctx.setLineDash([]);for(const [show,x,sign] of [[l.arrowStart,0,1],[l.arrowEnd,w,-1]])if(show){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+sign*10,-5);ctx.lineTo(x+sign*10,5);ctx.closePath();ctx.fillStyle=l.stroke;ctx.fill();}

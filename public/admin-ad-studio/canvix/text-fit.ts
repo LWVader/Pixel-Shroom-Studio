@@ -32,6 +32,7 @@ export interface TextFitBox {
 }
 
 export type MeasureFn = (text: string, style: Omit<TextFitStyle, 'lineHeight' | 'fontSize'> & { fontSize: number }) => number
+type MeasureHeightFn = (lines: string[], style: TextFitStyle) => number
 
 /** Wrap `text` into lines that fit `maxWidth` (greedy, word-wrap). */
 export function wrapLines(text: string, maxWidth: number, style: TextFitStyle, measure: MeasureFn): string[] {
@@ -63,7 +64,7 @@ export function wrapLines(text: string, maxWidth: number, style: TextFitStyle, m
  * Returns the authored size unchanged when it already fits (or when
  * any input is degenerate) — the common fast path.
  */
-export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: MeasureFn): number {
+export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: MeasureFn, measureHeight?: MeasureHeightFn): number {
   const authored = style.fontSize
   if (!Number.isFinite(box.width) || !Number.isFinite(box.height) || box.width < 4 || box.height < 4) return authored
   if (!style.text) return authored
@@ -74,6 +75,7 @@ export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: Measu
     if (lines.length === 0) return true
     const blockH = lines.length * size * style.lineHeight
     if (blockH > box.height + 0.5) return false
+    if (measureHeight && measureHeight(lines, s) > box.height) return false
     // a single unbreakable token wider than the box still overflows
     for (const line of lines) {
       if (line !== '' && measure(line, s) > box.width + 0.5) return false
@@ -83,7 +85,8 @@ export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: Measu
 
   if (fits(authored)) return authored
 
-  let lo = 6
+  const minimum = Math.min(6, authored)
+  let lo = minimum
   let hi = authored
   // 20 iterations converge well below a 0.05 px delta for any sane size
   for (let i = 0; i < 20 && hi - lo > 0.1; i++) {
@@ -91,5 +94,5 @@ export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: Measu
     if (fits(mid)) lo = mid
     else hi = mid
   }
-  return Math.max(6, Math.floor(lo * 10) / 10)
+  return Math.max(minimum, Math.floor(lo * 10) / 10)
 }
