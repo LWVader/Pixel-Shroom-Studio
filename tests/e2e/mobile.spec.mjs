@@ -93,17 +93,26 @@ test("shared holiday card viewer centers and fits in landscape", async ({page}) 
     const stageBounds=stage.getBoundingClientRect();
     const frontBounds=stage.querySelector(".holiday-card-front").getBoundingClientRect();
     const insideBounds=stage.querySelector(".holiday-card-right").getBoundingClientRect();
-    const buttonBounds=stage.parentElement.querySelector(".open-button").getBoundingClientRect();
+    const button=stage.parentElement.querySelector(".open-button");
+    const buttonBounds=button.getBoundingClientRect();
+    const note=stage.querySelector(".holiday-card-inside-right .note-content");
     return {
       frontWithinStage:frontBounds.left>=stageBounds.left-1,
       insideWithinStage:insideBounds.right<=stageBounds.right+1,
       buttonBottom:buttonBounds.bottom,viewportHeight:innerHeight,
+      cardWidth:parseFloat(getComputedStyle(stage.querySelector(".holiday-book")).width),
+      buttonWidth:buttonBounds.width,buttonHeight:buttonBounds.height,
+      noteFits:note.scrollHeight<=note.clientHeight,
       documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth
     };
   });
   expect(layout.frontWithinStage).toBeTruthy();
   expect(layout.insideWithinStage).toBeTruthy();
   expect(layout.buttonBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  expect(layout.cardWidth).toBeGreaterThan(150);
+  expect(layout.buttonWidth).toBeLessThan(160);
+  expect(layout.buttonHeight).toBeLessThanOrEqual(40);
+  expect(layout.noteFits).toBeTruthy();
   expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
 });
 
