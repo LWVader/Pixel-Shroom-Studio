@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {createHmac} from 'node:crypto';
 import {test} from 'node:test';
+import vm from 'node:vm';
 import worker from '../worker.mjs';
 import {cleanupHolidayCards} from '../lib/holiday-card-payments.mjs';
 
@@ -63,6 +64,8 @@ test('studio sells exactly one USD 2.95 card and fulfills only verified payments
  const page=await request(root);
  assert.equal(page.status,200);
  const html=await page.text();
+ assert.match(html, /<script defer src="\/assets\/holiday-cards\/card-motion\.js"><\/script>/);
+ assert.match(page.headers.get('Content-Security-Policy'), /script-src 'self'/);
  assert.match(html,/Continue to Stripe · \$2\.95/);
  assert.doesNotMatch(html,/class="corner bottom"/);
  assert.match(html,/Enchanted Christmas Village Under Aurora Lights/);
@@ -133,3 +136,48 @@ test('card preview is usable before payments are configured', async () => {
  assert.match(html,/Paid sharing is being set up/);
  assert.match(html,/id="full-preview"/);
 });
+
+test('flight switches to anchored splat, held impact, gravity slide, landing and resets on close',async()=>{
+ const browserScript=readFileSync(new URL('../public/assets/holiday-cards/card-motion.js',import.meta.url),'utf8');
+ const animations=[],nodes=[];
+ class FakeElement {
+  constructor(){this.children=[];this.events={};this.style={setProperty(){}};this.classes=new Set();this.classList={toggle:(n,flag)=>flag?this.classes.add(n):this.classes.delete(n)};this.offsetWidth=400}
+  append(node){this.children.push(node)}
+  addEventListener(n,f){this.events[n]=f}
+  setAttribute(n,v){this[n]=v}
+  querySelectorAll(){return []}
+  getBoundingClientRect(){return {width:400,height:133,left:180,right:580,top:200}}
+  animate(frames,options){let a={frames,options,cancel(){this.cancelled=true}};animations.push(a);return a}
+ }
+ const stage=new FakeElement(),button=new FakeElement(),hint=new FakeElement(),cover=new FakeElement(),front=new FakeElement(),left=new FakeElement(),right=new FakeElement();
+ stage.querySelector=s=>({'.holiday-card-cover':cover,'.holiday-card-front':front,'.holiday-card-left':left,'.holiday-card-right':right}[s]);
+ stage.getBoundingClientRect=()=>({left:350,top:120,width:550,height:490});
+ const body=new FakeElement(),scene=new FakeElement(),media={matches:false,addEventListener(){}};
+ scene.getBoundingClientRect=()=>({left:200,top:1200,width:960,height:720});
+ stage.getBoundingClientRect=()=>({left:350,top:1320,width:550,height:490});
+ front.getBoundingClientRect=()=>({left:510,top:1330,width:250,height:480});
+ const display={closest:s=>s==='.holiday-scene'?scene:null,querySelector:s=>({'.holiday-card-stage':stage,'.open-button':button,'.holiday-card-hint':hint}[s])};
+ vm.runInNewContext(browserScript,{document:{querySelectorAll:()=>[display],body,createElement:tag=>{const n=new FakeElement();n.tag=tag;nodes.push(n);return n}},window:{innerWidth:1200,innerHeight:800,matchMedia:()=>media,addEventListener(){}},Element:FakeElement});
+ const img=nodes.find(n=>n.tag==='img');img.events.load();
+ assert.equal(animations[0].options.duration,8200);assert.equal(scene.children.length,1);assert.equal(body.children.length,0);assert.match(animations[0].frames.at(-1).transform,/translate3d\(990px,/);
+ button.events.click();const approach=animations.at(-1);assert.equal(approach.options.duration,740);
+ assert.ok(stage.classes.has('is-opening'));assert.ok(!stage.classes.has('is-open'));assert.equal(button.textContent,'Cancel opening');
+ approach.onfinish();const splat=animations.at(-1);assert.equal(splat.options.duration,1150);
+ assert.ok(stage.classes.has('is-impact'));assert.ok(!stage.classes.has('is-open'));assert.equal(nodes.find(n=>n.className==='santa-impact-flash').style.left,'350px');
+ assert.equal(nodes.filter(n=>n.className==='santa-flight-spark').length,9);
+ assert.equal(nodes.filter(n=>n.className==='santa-impact-flash').length,1);
+ assert.match(splat.frames[1].transform,/scale\(0.22,1.48\)/);
+ assert.equal(splat.frames[2].transform,splat.frames[3].transform);
+ splat.onfinish();const slide=animations.at(-1);assert.equal(slide.options.duration,3100);assert.ok(stage.classes.has('is-impact'));assert.ok(!stage.classes.has('is-open'));
+ assert.equal(slide.frames[0].transform,splat.frames.at(-1).transform);
+ const yOf=f=>Number(f.transform.match(/translate3d\(-?\d+px,(-?\d+)px,0\)/)[1]);
+ assert.ok(yOf(slide.frames.at(-1))>yOf(slide.frames[0]));
+ assert.ok(yOf(slide.frames[1])-yOf(slide.frames[0])<yOf(slide.frames[3])-yOf(slide.frames[2]));
+ slide.onfinish();const land=animations.at(-1);assert.equal(land.options.duration,1400);assert.ok(stage.classes.has('is-impact'));
+ assert.equal(land.frames[1].transform,land.frames[2].transform);
+ land.onfinish();assert.equal(scene.children[0].hidden,true);assert.equal(body.children.length,0);assert.ok(stage.classes.has('is-open'));assert.ok(!stage.classes.has('is-impact'));assert.equal(button['aria-expanded'],'true');
+ button.events.click();assert.equal(animations.at(-1).options.duration,8200);assert.equal(scene.children[0].hidden,false);
+ // Cancelling a pending opening must not allow stale callbacks to open the card.
+ button.events.click();const cancelled=animations.at(-1);button.events.click();cancelled.onfinish();assert.equal(button['aria-expanded'],'false');assert.ok(!stage.classes.has('is-opening'));assert.ok(!stage.classes.has('is-open'));
+});
+
