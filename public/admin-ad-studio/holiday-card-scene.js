@@ -1,3 +1,5 @@
+import {holidayLightTracks} from "../assets/holiday-cards/light-tracks.mjs";
+
 const sceneWidth = 864;
 const covers = new Set(["candy-village", "magical-forest", "aurora-village", "snowfall-wonderland"]);
 const assetRoot = "/assets/holiday-cards/";
@@ -112,22 +114,55 @@ function note(ctx, x, y, width, height, card) {
   ctx.restore();
 }
 
+function paintFallingBulbs(ctx, width, height, seconds) {
+  const scale = width / 350;
+  for (const track of holidayLightTracks) {
+    const phase = ((seconds - track.delay) % track.fallTime) / track.fallTime;
+    const x = width * track.column / 100;
+    const y = height * lerp(-.30, 1.04, phase);
+    const bulbWidth = track.bulbWidth * scale;
+    const trailLength = track.trailLength * scale;
+    const tip = y + trailLength;
+    const bulbHeight = bulbWidth * 1.6;
+    const rgb = track.color.join(" ");
+    if (tip + bulbHeight < 0 || y > height) continue;
+
+    ctx.globalAlpha = .8 * Math.min(interval(phase, 0, .15), 1 - interval(phase, .76, 1));
+    const trail = ctx.createLinearGradient(x, y, x, tip);
+    trail.addColorStop(0, `rgb(${rgb} / 0)`);
+    trail.addColorStop(1, `rgb(${rgb} / .64)`);
+    ctx.shadowBlur = 7 * scale;
+    ctx.shadowColor = `rgb(${rgb} / .76)`;
+    box(ctx, x - scale, y, 2 * scale, trailLength, scale, trail);
+
+    const glass = ctx.createRadialGradient(x - bulbWidth * .18, tip + bulbHeight * .28, 0,
+      x, tip + bulbHeight * .45, bulbHeight * .7);
+    glass.addColorStop(0, "#fff8e7");
+    glass.addColorStop(.26, `rgb(${rgb})`);
+    glass.addColorStop(.82, `rgb(${rgb} / .75)`);
+    glass.addColorStop(1, "#effbff");
+    ctx.shadowBlur = 13 * scale;
+    box(ctx, x - bulbWidth / 2, tip, bulbWidth, bulbHeight,
+      [bulbWidth * .27, bulbWidth * .27, bulbWidth * .48, bulbWidth * .48], glass);
+    ctx.shadowBlur = 0;
+    const socket = ctx.createLinearGradient(x - bulbWidth / 2, tip, x + bulbWidth / 2, tip);
+    socket.addColorStop(0, "#102821");
+    socket.addColorStop(.4, "#56806b");
+    socket.addColorStop(1, "#102821");
+    box(ctx, x - bulbWidth * .35, tip - bulbHeight * .23, bulbWidth * .7, bulbHeight * .25, scale, socket);
+  }
+}
+
 function insideCover(ctx, width, height, seconds) {
-  box(ctx, 0, 0, width, height, 12, "#0b2934");
+  const background = ctx.createRadialGradient(width / 2, height / 3, 0, width / 2, height / 3, height * .8);
+  background.addColorStop(0, "#172f3e");
+  background.addColorStop(1, "#08171e");
+  box(ctx, 0, 0, width, height, 12, background);
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(0, 0, width, height, 12);
   ctx.clip();
-  for (let i = 0; i < 18; i++) {
-    const x = (i * 71.13) % width;
-    const y = (i * 38.7 + seconds * (38 + i % 4 * 9)) % height;
-    ctx.fillStyle = lightColors[i % lightColors.length];
-    ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    ctx.arc(x, y, 2 + i % 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  paintFallingBulbs(ctx, width, height, seconds);
   ctx.restore();
   ctx.strokeStyle = "#d4b36c";
   ctx.lineWidth = 2;
@@ -229,7 +264,10 @@ export function createHolidayCardScene(loadImage) {
     },
     draw(ctx, card, seconds, duration, height) {
       const {winter, cover, sleigh} = cardImages(card);
-      const progress = limit(seconds / duration);
+      // Leave time to read the open card and see the falling bulbs before the loop resets.
+      const openAt = duration - limit(duration * .29, 2.6, 4);
+      const progress = limit(seconds * .91 / openAt);
+      const insideTime = Math.max(0, seconds - openAt * .81 / .91);
       ctx.save();
       ctx.fillStyle = "#153a54";
       ctx.fillRect(0, 0, sceneWidth, height);
@@ -262,7 +300,7 @@ export function createHolidayCardScene(loadImage) {
         leafCtx.strokeRect(22, 22, leaf.width - 44, leaf.height - 44);
         if (loaded(cover)) frameArt(leafCtx, cover, 26, 26, leaf.width - 52, leaf.height - 52, "contain");
       } else {
-        insideCover(leafCtx, leaf.width, leaf.height, seconds);
+        insideCover(leafCtx, leaf.width, leaf.height, insideTime);
       }
       const projected = Math.cos(angle) * width;
       const span = Math.abs(projected);

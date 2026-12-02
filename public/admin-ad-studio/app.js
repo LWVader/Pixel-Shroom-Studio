@@ -376,6 +376,7 @@ if (holidayCard) {
   setText("fit-status", "");
   setText("captionFit", "");
   holidayCardScene.draw(ctx, holidayCard, t / PLAYBACK_RATE, state.duration / PLAYBACK_RATE, h);
+  designLayers.paint(ctx, h, t / PLAYBACK_RATE);
   updatePlaybackClock();
   return;
 }
@@ -600,7 +601,7 @@ $("seek").oninput = () => {
 };
 
 canvas.onpointerdown = (event) => {
-  if (recording || activeHolidayCard() || !event.isPrimary || event.button !== 0) return;
+  if (recording || !event.isPrimary || event.button !== 0) return;
   if (designLayers.start(event)) { setPlaying(false); return; }
   if (!hasCharacter() || !characterHitArea) return;
   const bounds = canvas.getBoundingClientRect();
@@ -736,8 +737,9 @@ async function renderAnimation(onProgress = () => {}, {publish = false, announce
 $('export').onclick=async()=>{try{const blob=await renderAnimation();download(blob,(activeHolidayCard() ? "holiday-card." : state.layout === "marketing" ? "campaign-ad." : "popout-ad.")+(blob.type.includes('mp4')?'mp4':'webm'));toast('Video downloaded.')}catch(error){toast(error.message)}};
 
 function assetsReady() {
+  if (!designLayers.ready()) return false;
   if (activeHolidayCard()) return holidayCardScene.ready(state.holidayCard);
-  if (!designLayers.ready() || !FontLibrary.ready(state.captionFont)) return false;
+  if (!FontLibrary.ready(state.captionFont)) return false;
   if(state.layout==="freeform"&&getFreeformBackground()){
     const bg=getFreeformBackground(),image=currentPageBackgroundImage();
     return bg.type!=="image"||!!(image?.complete&&image.naturalWidth>0);
