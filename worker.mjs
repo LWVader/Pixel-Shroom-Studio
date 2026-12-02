@@ -16,6 +16,8 @@ const canonicalHost = "www.pixelshroomstudio.com";
 const aliases = new Set(["pixelshroomstudio.com", "pixel-shroom-studio.phantasmocazdor.workers.dev"]);
 const retargeted = new Map([
   ["/index.html", "/"],
+  ["/attention-pack/", "/attention-pack"],
+  ["/attention-pack.html", "/attention-pack"],
   ["/admin", "/admin.html"],
   ["/admin/", "/admin.html"],
   ["/admin-ad-studio", "/admin-ad-studio/"],
@@ -428,6 +430,7 @@ export default {
     const preview = exampleArtworkPath(url.pathname);
     if (preview) url.pathname = preview;
     if (url.pathname === "/") url.pathname = "/index.html";
+    if (url.pathname === "/attention-pack") url.pathname = "/attention-pack.html";
     if (url.pathname === "/admin-ad-studio/") url.pathname = "/admin-ad-studio/index.html";
     const response = await env.ASSETS.fetch(new Request(url, preview ? {method: request.method} : request));
     if (preview) {
