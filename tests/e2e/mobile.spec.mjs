@@ -3,6 +3,8 @@ import {expect, test} from "@playwright/test";
 test("holiday card page fits phone widths", async ({page}) => {
   await page.goto("/holiday-cards");
   await expect(page.getByRole("heading", {name: "Send a little holiday magic."})).toBeVisible();
+  await page.setViewportSize({width:1024,height:844});
+  await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toBeHidden();
   for (const width of [320, 375, 390]) {
     await page.setViewportSize({width, height:844});
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -13,17 +15,24 @@ test("holiday card page fits phone widths", async ({page}) => {
   await page.setViewportSize({width:320,height:844});
   await page.locator(".hero-art .open-button").click();
   await expect(page.locator(".hero-art .holiday-card-stage")).toHaveClass(/is-open/);
-  await expect(page.locator(".hero-art .holiday-card-cover")).toHaveCSS("visibility", "hidden");
-  const cardBounds=await page.locator(".hero-art .holiday-card-right").evaluate(element=>{
-    const {left,right,width,height}=element.getBoundingClientRect();
-    return {left,right,width,height,position:getComputedStyle(element).position};
+  await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toBeVisible();
+  const scrollState=await page.locator(".hero-art .holiday-card-stage").evaluate(stage=>{
+    const {scrollWidth,clientWidth}=stage;
+    stage.scrollLeft=scrollWidth;
+    const stageBounds=stage.getBoundingClientRect();
+    const pageBounds=stage.querySelector(".holiday-card-right").getBoundingClientRect();
+    return {
+      scrollWidth,clientWidth,scrollLeft:stage.scrollLeft,
+      overflowX:getComputedStyle(stage).overflowX,
+      touchAction:getComputedStyle(stage.querySelector(".holiday-card-cover")).touchAction,
+      pageVisible:pageBounds.left>=stageBounds.left-1&&pageBounds.right<=stageBounds.right+1
+    };
   });
-  expect(cardBounds.left).toBeGreaterThanOrEqual(0);
-  expect(cardBounds.right).toBeLessThanOrEqual(320);
-  expect(cardBounds.width).toBeGreaterThan(200);
-  expect(cardBounds.width).toBeLessThanOrEqual(350);
-  expect(cardBounds.width/cardBounds.height).toBeCloseTo(5/7,1);
-  expect(cardBounds.position).toBe("relative");
+  expect(scrollState.scrollWidth).toBeGreaterThan(scrollState.clientWidth);
+  expect(scrollState.scrollLeft).toBeGreaterThan(0);
+  expect(scrollState.overflowX).toBe("auto");
+  expect(scrollState.touchAction).toBe("pan-x pan-y");
+  expect(scrollState.pageVisible).toBeTruthy();
 });
 
 test("mobile homepage fits the viewport and the footer login opens", async ({page}) => {
