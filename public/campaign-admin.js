@@ -1,4 +1,4 @@
-import {loadPortfolio} from "./campaign-publisher.js";
+import {loadPortfolio} from "./campaign-publisher.js?v=studio-campaign-sync-20261202";
 
 const $ = (id) => document.getElementById(id);
 const orders = $("orders");

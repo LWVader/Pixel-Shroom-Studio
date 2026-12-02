@@ -9,6 +9,14 @@ const formStatus = document.querySelector("#publisher-form-status");
 const more = document.querySelector("#more-campaigns");
 const protectExisting = document.querySelector("#protect-existing-previews");
 let current, offset = 0;
+
+function signalPortfolioUpdate() {
+  try {
+    localStorage.setItem("pss:portfolio-updated", crypto.randomUUID());
+  } catch {
+    // AD Studio also checks for updates when the tab gains focus.
+  }
+}
 for (const [id, label] of Object.entries(industries)) {
   form.elements.sector.add(new Option(label, id));
 }
@@ -147,6 +155,7 @@ protectExisting.addEventListener("click", async () => {
       }
       next = data.more ? next + data.campaigns.length : 0;
     } while (next);
+    if (protectedCount) signalPortfolioUpdate();
     await loadPortfolio();
     status.textContent = failed
       ? `${protectedCount} updated. ${failed} could not be protected. Retry the remaining previews.`
@@ -176,6 +185,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error("Use Protect existing previews or upload the artwork again before publishing.");
     }
     const saved = await request("", {...fields, id: current.id, version: current.version, image, preview, published});
+    if (saved.published || current.published) signalPortfolioUpdate();
     form.hidden = true;
     current = null;
     await loadPortfolio();

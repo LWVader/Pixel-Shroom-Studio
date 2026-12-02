@@ -63,25 +63,29 @@ export function renderMarketingAd(ctx, state, time, height, logo) {
 }
 
 const studioDomain = "pixelshroomstudio.com";
+const holidayPalette = ["#181921", "#FFF4DC", "#E9C46A", "#891E30", "#1C543D"];
+const portfolioUpdateKey = "pss:portfolio-updated";
 
 function applyMarketingAd(kind, campaign, artwork) {
   state.layout = "marketing";
   state.brand = "Pixel Shroom Studio";
-  state.headline = kind === "spotlight" && campaign
+  const holiday = kind === "holiday";
+  state.headline = holiday ? "Send a little holiday magic." : kind === "spotlight" && campaign
     ? `${campaign.name}\n${campaign.tagline}`
     : kind === "portfolio" ? "Good ads. Weird worlds." : "Five campaign visuals for your next launch.";
-  state.cta = kind === "offer" ? "Get the $79 Attention Pack" : "Explore the campaign work";
-  state.website = studioDomain;
-  state.socialTitle = campaign?.name || "Pixel Shroom Studio";
-  const destination = campaign ? `https://www.${studioDomain}${campaign.sharePath || `/campaigns/${campaign.id}`}` :
+  state.cta = holiday ? "Make a holiday card" : kind === "offer" ? "Get the $79 Attention Pack" : "Explore the campaign work";
+  state.website = holiday ? studioDomain + "/holiday-cards" : studioDomain;
+  state.socialTitle = holiday ? "Holiday Cards · Pixel Shroom Studio" : campaign?.name || "Pixel Shroom Studio";
+  const destination = holiday ? `https://www.${studioDomain}/holiday-cards` : campaign ? `https://www.${studioDomain}${campaign.sharePath || `/campaigns/${campaign.id}`}` :
     `https://www.${studioDomain}/#${kind === "offer" ? "pack" : "work"}`;
-  const body = kind === "spotlight" && campaign ? `${campaign.name} · ${campaign.tagline}` :
+  const body = holiday ? "Pick a festive cover, add a personal message and share a folded holiday card with someone you love." :
+    kind === "spotlight" && campaign ? `${campaign.name} · ${campaign.tagline}` :
     kind === "portfolio" ? "Surreal campaigns for independent brands with a strange streak." :
       "Launching something new? Get five coordinated campaign visuals in the $79 Attention Pack.";
   state.socialCaption = `${body}\n\n${destination}`;
   state.captionFontSize = 40;
   state.captionAlign = "left";
-  const campaignPalette = AdPalette.normalize(campaign?.colors);
+  const campaignPalette = AdPalette.normalize(holiday ? holidayPalette : campaign?.colors);
   if (campaignPalette) {
     state.palette = campaignPalette;
     state.paletteName = "";
@@ -99,7 +103,10 @@ function applyMarketingAd(kind, campaign, artwork) {
 }
 
 async function campaignArtwork(campaign) {
-  const response = await fetch(`/api/admin/portfolio/${encodeURIComponent(campaign.id)}/image`);
+  const response = await fetch(
+    `/api/admin/portfolio/${encodeURIComponent(campaign.id)}/image?v=${encodeURIComponent(campaign.version)}`,
+    {cache: "no-store"}
+  );
   if (!response.ok) throw new Error("Campaign artwork could not be loaded.");
   const blob = await response.blob();
   return new Promise((resolve, reject) => {
@@ -110,98 +117,178 @@ async function campaignArtwork(campaign) {
   });
 }
 
+async function readPublishedCampaign(id) {
+  const response = await fetch(`/api/portfolio?id=${encodeURIComponent(id)}`, {cache: "no-store"});
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error("The published campaign could not be checked. Try again.");
+  return response.json();
+}
+
 export function initMarketing() {
-const creative = $("creative-layout");
-const campaignPicker = $("marketing-campaign");
-const campaignMore = $("marketing-more");
-const preset = $("marketing-preset");
-const presetButton = $("apply-marketing");
-const spotlightSettings = $("spotlight-settings");
-const adStatus = $("marketing-status");
-let campaignOffset = 0;
-const publishedCampaigns = new Map();
+  const creative = $("creative-layout");
+  const campaignPicker = $("marketing-campaign");
+  const campaignMore = $("marketing-more");
+  const campaignRefresh = $("marketing-refresh");
+  const campaignStatus = $("campaign-list-status");
+  const preset = $("marketing-preset");
+  const presetButton = $("apply-marketing");
+  const spotlightSettings = $("spotlight-settings");
+  const holidaySettings = $("holiday-marketing-settings");
+  const holidayCover = $("marketing-holiday-cover");
+  const adStatus = $("marketing-status");
+  let pagesShown = 1;
+  let refreshInProgress = false;
+  let refreshQueued = false;
+  let publishedCampaigns = new Map();
 
-function addCampaign(item) {
-  if (publishedCampaigns.has(item.id)) return;
-  publishedCampaigns.set(item.id, item);
-  const option = document.createElement("option");
-  option.value = item.id;
-  option.textContent = item.name;
-  campaignPicker.append(option);
-}
-
-async function loadCampaigns() {
-  campaignMore.disabled = true;
-  try {
-    const response = await fetch(`/api/portfolio?offset=${campaignOffset}`);
-    if (!response.ok) return;
-    const data = await response.json();
-    for (const item of data.campaigns) addCampaign(item);
-    campaignOffset += data.campaigns.length;
-    campaignMore.hidden = !data.more;
-  } catch { /* Bundled artwork is still available. */ }
-  finally { campaignMore.disabled = false; }
-}
-
-async function loadMarketingPreset(initialRevision) {
-  if (recording) return;
-  const kind = preset.value;
-  const campaign = kind === "spotlight" ? publishedCampaigns.get(campaignPicker.value) : null;
-  if (kind === "spotlight" && !campaign) {
-    adStatus.textContent = "Choose a published campaign for the spotlight.";
-    return;
+  function renderCampaignChoices(campaigns) {
+    const selected = campaignPicker.value;
+    const items = Array.from(campaigns.values());
+    const existing = Array.from(campaignPicker.options).slice(1);
+    const unchanged = existing.length === items.length && items.every(
+      (item, index) => existing[index].value === item.id && existing[index].text === item.name
+    );
+    publishedCampaigns = campaigns;
+    if (unchanged) return;
+    campaignPicker.replaceChildren(
+      new Option("Choose a published campaign", ""),
+      ...items.map(item => new Option(item.name, item.id))
+    );
+    campaignPicker.value = campaigns.has(selected) ? selected : "";
   }
-  presetButton.disabled = true;
-  try {
-    const artwork = campaign ? await campaignArtwork(campaign) : BUNDLED_ARTWORK;
-    if (recording || creative.value !== "marketing" || preset.value !== kind ||
-        (typeof initialRevision === "number" && initialRevision !== renderRevision)) return;
-    applyMarketingAd(kind, campaign, artwork);
-    adStatus.textContent = "Template loaded. Edit the copy, then export or publish.";
-  } catch (error) {
-    adStatus.textContent = error.message;
-  } finally {
-    presetButton.disabled = false;
+
+  async function loadCampaigns(loadMore = false) {
+    if (refreshInProgress) {
+      refreshQueued = true;
+      return;
+    }
+    refreshInProgress = true;
+    campaignMore.disabled = campaignRefresh.disabled = true;
+    const requestedPages = pagesShown + Number(loadMore);
+    try {
+      const campaigns = new Map();
+      let offset = 0;
+      let hasMore = false;
+      let loadedPages = 0;
+      do {
+        const response = await fetch(`/api/portfolio?offset=${offset}`, {cache: "no-store"});
+        if (!response.ok) throw new Error("Could not refresh published campaigns. Try Refresh campaigns.");
+        const data = await response.json();
+        for (const item of data.campaigns) campaigns.set(item.id, item);
+        offset += data.campaigns.length;
+        hasMore = data.more && data.campaigns.length > 0;
+        loadedPages++;
+      } while (hasMore && loadedPages < requestedPages);
+
+      // A selected campaign can be older than the displayed pages, especially
+      // after opening a publisher link or when a newer campaign takes its slot.
+      const selected = campaignPicker.value;
+      if (selected && !campaigns.has(selected)) {
+        const item = await readPublishedCampaign(selected);
+        if (item) campaigns.set(item.id, item);
+      }
+      renderCampaignChoices(campaigns);
+      pagesShown = loadedPages;
+      campaignMore.hidden = !hasMore;
+      const unavailable = selected && !campaigns.has(selected);
+      campaignStatus.textContent = unavailable ? "That campaign is no longer published." :
+        campaigns.size ? "" : "No campaigns are published yet.";
+    } catch (error) {
+      campaignStatus.textContent = error.message;
+    } finally {
+      refreshInProgress = false;
+      campaignMore.disabled = campaignRefresh.disabled = false;
+      if (refreshQueued) {
+        refreshQueued = false;
+        void loadCampaigns();
+      }
+    }
   }
-}
 
-function syncSpotlightSettings() {
-  spotlightSettings.hidden = preset.value !== "spotlight";
-  adStatus.textContent = "";
-}
+  async function loadMarketingPreset(initialRevision = renderRevision) {
+    if (recording || presetButton.disabled) return;
+    const kind = preset.value;
+    const campaignId = campaignPicker.value;
+    const cover = holidayCover.value;
+    if (kind === "spotlight" && !campaignId) {
+      adStatus.textContent = "Choose a published campaign for the spotlight.";
+      return;
+    }
+    presetButton.disabled = true;
+    try {
+      const campaign = kind === "spotlight" ? await readPublishedCampaign(campaignId) : null;
+      if (kind === "spotlight" && !campaign) throw new Error("This campaign is no longer published.");
+      const artwork = campaign ? await campaignArtwork(campaign) :
+        kind === "holiday" ? `/assets/holiday-cards/${cover}.webp` : BUNDLED_ARTWORK;
+      if (recording || creative.value !== "marketing" || preset.value !== kind ||
+          renderRevision !== initialRevision || (kind === "spotlight" && campaignPicker.value !== campaignId) ||
+          (kind === "holiday" && holidayCover.value !== cover)) return;
+      applyMarketingAd(kind, campaign, artwork);
+      adStatus.textContent = "Template loaded. Edit the copy, then export or publish.";
+    } catch (error) {
+      adStatus.textContent = error.message;
+    } finally {
+      presetButton.disabled = false;
+    }
+  }
 
-preset.addEventListener("change", syncSpotlightSettings);
-creative.addEventListener("change", () => {
-  state.layout = creative.value;
-  sync();
-});
-presetButton.addEventListener("click", loadMarketingPreset);
-campaignMore.addEventListener("click", loadCampaigns);
-$("edit-marketing-copy").addEventListener("click", () => {
-  const headline = $("headline");
-  $("ad-copy-settings").open = true;
-  headline.focus();
-});
+  function syncTemplateSettings() {
+    spotlightSettings.hidden = preset.value !== "spotlight";
+    holidaySettings.hidden = preset.value !== "holiday";
+    adStatus.textContent = "";
+  }
 
-applyMarketingAd("offer", null, BUNDLED_ARTWORK);
-void loadCampaigns();
-const requestedCampaign = new URL(location.href).searchParams.get("campaign");
-if (/^[a-f0-9-]{36}$/.test(requestedCampaign || "")) {
+  function refreshSpotlightCampaigns() {
+    if (creative.value === "marketing" && preset.value === "spotlight") void loadCampaigns();
+  }
+
+  function refreshVisibleCampaigns() {
+    if (!document.hidden) refreshSpotlightCampaigns();
+  }
+
+  preset.addEventListener("change", () => {
+    syncTemplateSettings();
+    refreshVisibleCampaigns();
+  });
+  creative.addEventListener("change", () => {
+    state.layout = creative.value;
+    sync();
+    refreshVisibleCampaigns();
+  });
+  presetButton.addEventListener("click", () => void loadMarketingPreset());
+  campaignRefresh.addEventListener("click", () => void loadCampaigns());
+  campaignMore.addEventListener("click", () => void loadCampaigns(true));
+  window.addEventListener("storage", event => {
+    if (event.key === portfolioUpdateKey) refreshSpotlightCampaigns();
+  });
+  window.addEventListener("focus", refreshVisibleCampaigns);
+  document.addEventListener("visibilitychange", refreshVisibleCampaigns);
+  window.setInterval(refreshVisibleCampaigns, 30_000);
+  $("edit-marketing-copy").addEventListener("click", () => {
+    const headline = $("headline");
+    $("ad-copy-settings").open = true;
+    headline.focus();
+  });
+
+  applyMarketingAd("offer", null, BUNDLED_ARTWORK);
+  syncTemplateSettings();
+  const requestedCampaign = new URL(location.href).searchParams.get("campaign");
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(requestedCampaign || "")) return;
+
   const initialRevision = renderRevision;
   void (async () => {
     try {
-      const response = await fetch(`/api/portfolio?id=${encodeURIComponent(requestedCampaign)}`);
-      if (!response.ok) throw new Error("This campaign is no longer published.");
-      const item = await response.json();
-      if (renderRevision !== initialRevision) return;
-      addCampaign(item);
+      const item = await readPublishedCampaign(requestedCampaign);
+      if (!item) throw new Error("This campaign is no longer published.");
+      if (renderRevision !== initialRevision || preset.value !== "offer") return;
+      renderCampaignChoices(new Map([[item.id, item]]));
       campaignPicker.value = item.id;
       preset.value = "spotlight";
-      syncSpotlightSettings();
+      syncTemplateSettings();
       await loadMarketingPreset(initialRevision);
+      void loadCampaigns();
     } catch (error) {
       adStatus.textContent = error.message;
     }
   })();
-}
 }

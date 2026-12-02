@@ -44,6 +44,8 @@ main{align-items:start}details.section{margin-top:18px;padding-top:17px}summary{
 .marketing-start h2 { font-size: 26px; margin: 0 0 14px; }
 .marketing-start label { margin: 12px 0; }
 .marketing-start button { margin: 0 5px 6px 0; }
+.holiday-card-maker-link { display: block; width: fit-content; margin: 10px 0 14px; color: #d9ff9c; }
+.holiday-card-maker-link:hover { color: #fff; }
 .marketing-start p:empty, .bottom-copy-preview b:empty { display: none; }
 .properties .tabs { margin-top: 12px; }
 .properties .section > summary { font-size: 13px; font-weight: 700; gap: 8px; }
