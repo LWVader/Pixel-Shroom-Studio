@@ -16,6 +16,9 @@ test("holiday card page fits phone widths", async ({page}) => {
   await page.locator(".hero-art .open-button").click();
   await expect(page.locator(".hero-art .holiday-card-stage")).toHaveClass(/is-open/);
   await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toBeVisible();
+  await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toHaveCSS("color", "rgb(217, 255, 85)");
+  await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toHaveCSS("font-size", "14px");
+  await expect(page.locator(".hero-art .holiday-card-scroll-hint")).toHaveCSS("font-weight", "700");
   const scrollState=await page.locator(".hero-art .holiday-card-stage").evaluate(stage=>{
     const {scrollWidth,clientWidth}=stage;
     stage.scrollLeft=scrollWidth;
@@ -33,6 +36,75 @@ test("holiday card page fits phone widths", async ({page}) => {
   expect(scrollState.overflowX).toBe("auto");
   expect(scrollState.touchAction).toBe("pan-x pan-y");
   expect(scrollState.pageVisible).toBeTruthy();
+});
+
+test("shared holiday card viewer can scroll to the inside page on mobile", async ({page}) => {
+  await page.goto("/holiday-cards");
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(() => {
+    const viewer=document.createElement("div");
+    viewer.className="viewer";
+    const scene=document.createElement("div");
+    scene.className="holiday-scene";
+    scene.innerHTML=document.querySelector(".hero-art .holiday-card-display").outerHTML;
+    viewer.append(scene);
+    document.body.append(viewer);
+    scene.querySelector(".holiday-card-stage").classList.add("is-open");
+  });
+  const scrollState=await page.locator(".viewer .holiday-card-stage").evaluate(stage=>{
+    const {scrollWidth,clientWidth}=stage;
+    stage.scrollLeft=scrollWidth;
+    const stageBounds=stage.getBoundingClientRect();
+    const pageBounds=stage.querySelector(".holiday-card-right").getBoundingClientRect();
+    const hintStyle=getComputedStyle(stage.nextElementSibling);
+    const buttonStyle=getComputedStyle(stage.parentElement.querySelector(".open-button"));
+    return {
+      scrollWidth,clientWidth,scrollLeft:stage.scrollLeft,
+      pageVisible:pageBounds.left>=stageBounds.left-1&&pageBounds.right<=stageBounds.right+1,
+      hintFontSize:hintStyle.fontSize,buttonFontSize:buttonStyle.fontSize,
+      hintFontWeight:hintStyle.fontWeight,buttonFontWeight:buttonStyle.fontWeight
+    };
+  });
+  expect(scrollState.scrollWidth).toBeGreaterThan(scrollState.clientWidth);
+  expect(scrollState.scrollLeft).toBeGreaterThan(0);
+  expect(scrollState.pageVisible).toBeTruthy();
+  expect(scrollState.hintFontSize).toBe(scrollState.buttonFontSize);
+  expect(scrollState.hintFontWeight).toBe(scrollState.buttonFontWeight);
+});
+
+test("shared holiday card viewer centers and fits in landscape", async ({page}) => {
+  await page.goto("/holiday-cards");
+  await page.setViewportSize({width:844,height:390});
+  await page.evaluate(() => {
+    const viewer=document.createElement("div");
+    viewer.className="viewer landscape-test";
+    const heading=document.createElement("header");
+    heading.className="recipient-header";
+    heading.innerHTML="<h1>A holiday card for you</h1>";
+    const scene=document.createElement("div");
+    scene.className="holiday-scene";
+    scene.innerHTML=document.querySelector(".hero-art .holiday-card-display").outerHTML;
+    viewer.append(heading,scene);
+    document.querySelector(".nav").after(viewer);
+    scene.querySelector(".holiday-card-stage").classList.add("is-open");
+    window.scrollTo(0,0);
+  });
+  const layout=await page.locator(".landscape-test .holiday-card-stage").evaluate(stage=>{
+    const stageBounds=stage.getBoundingClientRect();
+    const frontBounds=stage.querySelector(".holiday-card-front").getBoundingClientRect();
+    const insideBounds=stage.querySelector(".holiday-card-right").getBoundingClientRect();
+    const buttonBounds=stage.parentElement.querySelector(".open-button").getBoundingClientRect();
+    return {
+      frontWithinStage:frontBounds.left>=stageBounds.left-1,
+      insideWithinStage:insideBounds.right<=stageBounds.right+1,
+      buttonBottom:buttonBounds.bottom,viewportHeight:innerHeight,
+      documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth
+    };
+  });
+  expect(layout.frontWithinStage).toBeTruthy();
+  expect(layout.insideWithinStage).toBeTruthy();
+  expect(layout.buttonBottom).toBeLessThanOrEqual(layout.viewportHeight);
+  expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
 });
 
 test("mobile homepage fits the viewport and the footer login opens", async ({page}) => {
