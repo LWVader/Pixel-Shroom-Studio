@@ -44,8 +44,6 @@ main{align-items:start}details.section{margin-top:18px;padding-top:17px}summary{
 .marketing-start h2 { font-size: 26px; margin: 0 0 14px; }
 .marketing-start label { margin: 12px 0; }
 .marketing-start button { margin: 0 5px 6px 0; }
-.holiday-card-maker-link { display: block; width: fit-content; margin: 10px 0 14px; color: #d9ff9c; }
-.holiday-card-maker-link:hover { color: #fff; }
 .marketing-start p:empty, .bottom-copy-preview b:empty { display: none; }
 .properties .tabs { margin-top: 12px; }
 .properties .section > summary { font-size: 13px; font-weight: 700; gap: 8px; }
@@ -186,3 +184,6 @@ body[data-ad-layout="freeform"] .popout-tools,body[data-ad-layout="freeform"] .m
 .still-export-buttons{display:flex;gap:8px;flex-wrap:wrap}.still-export-buttons button{min-height:44px;white-space:nowrap;padding:10px 14px}.still-export-buttons button:focus-visible{outline:2px solid #b8ff65;outline-offset:3px}
 #freeform-export-status{flex-basis:100%;margin:0;color:#cde4bf;overflow-wrap:anywhere}#freeform-export-status:empty{display:none}
 @media(max-width:650px){.still-export-buttons{width:100%}.still-export-buttons button{flex:1}.freeform-image-actions{padding:12px}}
+
+#holiday-ad-greeting { width: 100%; font: inherit; padding: 10px; border: 1px solid #475044; border-radius: 7px; background: #1b1f1d; color: #f1f4ef; resize: vertical; }
+.holiday-card-mode :is(#ad-copy-settings, .standard-ad-settings) { display: none; }

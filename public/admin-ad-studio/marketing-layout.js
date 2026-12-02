@@ -1,6 +1,7 @@
 import {$, state, BUNDLED_ARTWORK, BUNDLED_LOGO, artworkRect, paletteTheme, rounded, text, coverImage,
   paintArtwork, drawCaption, restoreCustomAssets, restartPreview, recording, renderRevision, sync} from "./app.js";
 import {AdPalette} from "./ad-palette.js";
+import {cleanHolidayCard} from "./holiday-card-scene.js";
 
 'use strict';
 
@@ -63,29 +64,27 @@ export function renderMarketingAd(ctx, state, time, height, logo) {
 }
 
 const studioDomain = "pixelshroomstudio.com";
-const holidayPalette = ["#181921", "#FFF4DC", "#E9C46A", "#891E30", "#1C543D"];
 const portfolioUpdateKey = "pss:portfolio-updated";
 
 function applyMarketingAd(kind, campaign, artwork) {
   state.layout = "marketing";
+  state.holidayCard = null;
   state.brand = "Pixel Shroom Studio";
-  const holiday = kind === "holiday";
-  state.headline = holiday ? "Send a little holiday magic." : kind === "spotlight" && campaign
+  state.headline = kind === "spotlight" && campaign
     ? `${campaign.name}\n${campaign.tagline}`
     : kind === "portfolio" ? "Good ads. Weird worlds." : "Five campaign visuals for your next launch.";
-  state.cta = holiday ? "Make a holiday card" : kind === "offer" ? "Get the $79 Attention Pack" : "Explore the campaign work";
-  state.website = holiday ? studioDomain + "/holiday-cards" : studioDomain;
-  state.socialTitle = holiday ? "Holiday Cards · Pixel Shroom Studio" : campaign?.name || "Pixel Shroom Studio";
-  const destination = holiday ? `https://www.${studioDomain}/holiday-cards` : campaign ? `https://www.${studioDomain}${campaign.sharePath || `/campaigns/${campaign.id}`}` :
+  state.cta = kind === "offer" ? "Get the $79 Attention Pack" : "Explore the campaign work";
+  state.website = studioDomain;
+  state.socialTitle = campaign?.name || "Pixel Shroom Studio";
+  const destination = campaign ? `https://www.${studioDomain}${campaign.sharePath || `/campaigns/${campaign.id}`}` :
     `https://www.${studioDomain}/#${kind === "offer" ? "pack" : "work"}`;
-  const body = holiday ? "Pick a festive cover, add a personal message and share a folded holiday card with someone you love." :
-    kind === "spotlight" && campaign ? `${campaign.name} · ${campaign.tagline}` :
+  const body = kind === "spotlight" && campaign ? `${campaign.name} · ${campaign.tagline}` :
     kind === "portfolio" ? "Surreal campaigns for independent brands with a strange streak." :
       "Launching something new? Get five coordinated campaign visuals in the $79 Attention Pack.";
   state.socialCaption = `${body}\n\n${destination}`;
   state.captionFontSize = 40;
   state.captionAlign = "left";
-  const campaignPalette = AdPalette.normalize(holiday ? holidayPalette : campaign?.colors);
+  const campaignPalette = AdPalette.normalize(campaign?.colors);
   if (campaignPalette) {
     state.palette = campaignPalette;
     state.paletteName = "";
@@ -124,6 +123,45 @@ async function readPublishedCampaign(id) {
   return response.json();
 }
 
+const holidayFields = {
+  cover: "marketing-holiday-cover",
+  to: "holiday-ad-to",
+  from: "holiday-ad-from",
+  greeting: "holiday-ad-greeting"
+};
+
+function readHolidayFields() {
+  return cleanHolidayCard(Object.fromEntries(Object.entries(holidayFields).map(([key, id]) => [key, $(id).value])));
+}
+
+export function syncHolidayCardControls() {
+  const loaded = state.layout === "marketing" && state.holidayCard;
+  const preset = $("marketing-preset");
+  if (loaded) {
+    preset.value = "holiday";
+    for (const [key, id] of Object.entries(holidayFields)) $(id).value = loaded[key];
+  } else {
+    if (preset.value === "holiday") preset.value = "offer";
+    for (const [key, id] of Object.entries(holidayFields)) $(id).value = key === "cover" ? "candy-village" : "";
+  }
+  $("spotlight-settings").hidden = preset.value !== "spotlight";
+  $("holiday-marketing-settings").hidden = preset.value !== "holiday";
+  $("apply-marketing").textContent = preset.value === "holiday" ? "Load animated card" : "Load marketing template";
+  $("edit-marketing-copy").hidden = preset.value === "holiday";
+}
+
+function applyHolidayCard() {
+  state.layout = "marketing";
+  state.holidayCard = readHolidayFields();
+  state.motion = "none";
+  state.showCharacter = false;
+  state.socialTitle = "Happy Holidays";
+  state.socialCaption = "Happy holidays from Pixel Shroom Studio!";
+  state.channelCaptions = {};
+  restartPreview();
+  sync();
+}
+
 export function initMarketing() {
   const creative = $("creative-layout");
   const campaignPicker = $("marketing-campaign");
@@ -134,7 +172,6 @@ export function initMarketing() {
   const presetButton = $("apply-marketing");
   const spotlightSettings = $("spotlight-settings");
   const holidaySettings = $("holiday-marketing-settings");
-  const holidayCover = $("marketing-holiday-cover");
   const adStatus = $("marketing-status");
   let pagesShown = 1;
   let refreshInProgress = false;
@@ -209,7 +246,11 @@ export function initMarketing() {
     if (recording || presetButton.disabled) return;
     const kind = preset.value;
     const campaignId = campaignPicker.value;
-    const cover = holidayCover.value;
+    if (kind === "holiday") {
+      applyHolidayCard();
+      adStatus.textContent = "Animated card loaded. Preview or export the video to use it in a post.";
+      return;
+    }
     if (kind === "spotlight" && !campaignId) {
       adStatus.textContent = "Choose a published campaign for the spotlight.";
       return;
@@ -218,11 +259,9 @@ export function initMarketing() {
     try {
       const campaign = kind === "spotlight" ? await readPublishedCampaign(campaignId) : null;
       if (kind === "spotlight" && !campaign) throw new Error("This campaign is no longer published.");
-      const artwork = campaign ? await campaignArtwork(campaign) :
-        kind === "holiday" ? `/assets/holiday-cards/${cover}.webp` : BUNDLED_ARTWORK;
+      const artwork = campaign ? await campaignArtwork(campaign) : BUNDLED_ARTWORK;
       if (recording || creative.value !== "marketing" || preset.value !== kind ||
-          renderRevision !== initialRevision || (kind === "spotlight" && campaignPicker.value !== campaignId) ||
-          (kind === "holiday" && holidayCover.value !== cover)) return;
+          renderRevision !== initialRevision || (kind === "spotlight" && campaignPicker.value !== campaignId)) return;
       applyMarketingAd(kind, campaign, artwork);
       adStatus.textContent = "Template loaded. Edit the copy, then export or publish.";
     } catch (error) {
@@ -235,6 +274,8 @@ export function initMarketing() {
   function syncTemplateSettings() {
     spotlightSettings.hidden = preset.value !== "spotlight";
     holidaySettings.hidden = preset.value !== "holiday";
+    presetButton.textContent = preset.value === "holiday" ? "Load animated card" : "Load marketing template";
+    $("edit-marketing-copy").hidden = preset.value === "holiday";
     adStatus.textContent = "";
   }
 
@@ -255,6 +296,13 @@ export function initMarketing() {
     sync();
     refreshVisibleCampaigns();
   });
+  for (const id of Object.values(holidayFields)) {
+    $(id).addEventListener("input", () => {
+      if (recording || !state.holidayCard || state.layout !== "marketing") return;
+      state.holidayCard = readHolidayFields();
+      sync();
+    });
+  }
   presetButton.addEventListener("click", () => void loadMarketingPreset());
   campaignRefresh.addEventListener("click", () => void loadCampaigns());
   campaignMore.addEventListener("click", () => void loadCampaigns(true));

@@ -5,7 +5,7 @@ import {FontLibrary} from "./fonts.js";
 import {PROJECT_SCHEMA_VERSION, migrateAdProject} from "./project-version.js";
 import {CAPTION_PLATFORMS} from "../ad-studio-rules.mjs";
 import {exportAdVideo} from "./video-export.js";
-import {renderMarketingAd, initMarketing} from "./marketing-layout.js";
+import {renderMarketingAd, initMarketing, syncHolidayCardControls} from "./marketing-layout.js";
 import {updateCharacterSelection, initCharacterGallery} from "./character-gallery.js";
 import {initAITools} from "./ai-tools.js";
 import {syncSocialCopy, initSocialPublishing,useGeneratedVideo} from "./social-publish.js";
@@ -13,6 +13,7 @@ import {cleanPageBackground,paintPageBackground,createBackgroundEditor} from "./
 import {initTemplateLibrary,cleanDocument,paintTemplateBackground} from "./template-library.js";
 import {createDesignLayers, sanitizeLayers} from "./design-layers.js";
 import {initEmojiPicker} from "./emoji-picker.js";
+import {cleanHolidayCard, createHolidayCardScene} from "./holiday-card-scene.js";
 
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('scene');let ctx=canvas.getContext('2d');const subjectLayer=document.createElement('canvas');
@@ -22,6 +23,7 @@ const PLAYBACK_RATE = .5;
 const BUNDLED_ARTWORK = "/admin-ad-studio/assets/campaign-art/orbit-roast.webp";
 const OLD_BUNDLED_ARTWORK = "/assets/campaigns/orbit-roast.webp";
 const BUNDLED_LOGO = "/assets/pixel-shroom-logo-128.webp";
+state.holidayCard = null;
 state.layers = [];
 state.templateDocument = null;
 state.freeformBackground = null;
@@ -233,7 +235,9 @@ function updateCanvasSize() {
   setText("output-size", width + " × " + height + " px");
 }
 const logicalHeight = () => canvas.height * 864 / canvas.width;
-const hasCharacter = () => state.layout === "popout" || (state.layout === "marketing" && state.showCharacter);
+const activeHolidayCard = () => state.layout === "marketing" ? state.holidayCard : null;
+const holidayCardScene = createHolidayCardScene(loadImage);
+const hasCharacter = () => state.layout === "popout" || (state.layout === "marketing" && !activeHolidayCard() && state.showCharacter);
 const characterImage = () => state.model === "custom" ? characterUpload : characters[state.model];
 
 function artworkRect(height) {
@@ -367,6 +371,14 @@ function paintCharacter(rect, height) {
 }
 
 function draw(){if(!recording) updateCanvasSize();captionOverflow=false;if(state.layout==="marketing"&&state.artworkPlacement==="canvas"&&state.bgImage){setText("fit-status","");setText("captionFit","Full canvas uses your finished image; editor copy stays in the social post text.");}const s=canvas.width/864;ctx.setTransform(s,0,0,s,0,0);const h=logicalHeight();
+const holidayCard = activeHolidayCard();
+if (holidayCard) {
+  setText("fit-status", "");
+  setText("captionFit", "");
+  holidayCardScene.draw(ctx, holidayCard, t / PLAYBACK_RATE, state.duration / PLAYBACK_RATE, h);
+  updatePlaybackClock();
+  return;
+}
 paintCanvas(h);
 if(state.layout==='freeform'){
   setText("fit-status","");setText("captionFit","Freeform designs use independent text layers.");
@@ -464,7 +476,7 @@ function frame(now) {
     last = now;
     const dirty = previewDirty;
     previewDirty = false;
-    if (dirty || state.motion !== "none" || designLayers.hasAnimation() || playing === false || lastPaintedRevision !== renderRevision) {
+    if (dirty || activeHolidayCard() || state.motion !== "none" || designLayers.hasAnimation() || playing === false || lastPaintedRevision !== renderRevision) {
       draw();
       lastPaintedRevision = renderRevision;
     } else updatePlaybackClock();
@@ -477,6 +489,7 @@ const regularControls = ["brand", "headline", "cta", "website", "platform", "dep
 
 function sync() {
   document.body.dataset.adLayout = state.layout;
+  document.body.classList.toggle("holiday-card-mode", Boolean(activeHolidayCard()));
   $("creative-layout").value = state.layout;
   syncSocialCopy();
   if (renderedPalette !== state.palette) {
@@ -531,7 +544,7 @@ function sync() {
   designLayers.sync();
   templateLibrary?.sync();
   backgroundEditor?.sync(state.layout==="freeform");
-  $("legacy-artwork-section").hidden=state.layout==="freeform";
+  $("legacy-artwork-section").hidden = state.layout === "freeform" || Boolean(activeHolidayCard());
   $("freeform-image-actions").hidden=state.layout!=="freeform";
   for (const button of document.querySelectorAll("[data-motion]")) {
     const selected = button.dataset.motion === state.motion;
@@ -587,7 +600,7 @@ $("seek").oninput = () => {
 };
 
 canvas.onpointerdown = (event) => {
-  if (recording || !event.isPrimary || event.button !== 0) return;
+  if (recording || activeHolidayCard() || !event.isPrimary || event.button !== 0) return;
   if (designLayers.start(event)) { setPlaying(false); return; }
   if (!hasCharacter() || !characterHitArea) return;
   const bounds = canvas.getBoundingClientRect();
@@ -636,6 +649,7 @@ $("projectFile").onchange = async (event) => {
     orbit = Number.isFinite(Number(data.orbit)) ? Number(data.orbit) : 0;
     tilt = Math.max(-.8, Math.min(.8, Number(data.tilt) || 0));
     restoreCustomAssets();
+    syncHolidayCardControls();
     characterUpload = loadImage(state.characterImage);
     t = 0;
     sync();
@@ -645,7 +659,7 @@ $("projectFile").onchange = async (event) => {
     toast(error.message === "This project version is unsupported." ? error.message : "Please select a valid AD Studio project JSON.");
   }
 };
-$('snapshot').onclick=()=>{if(!assetsReady())return toast('Wait for your images and selected font to load.');draw();if(captionOverflow)return toast('Shorten the on-image copy before exporting.');canvas.toBlob(b=>download(b,state.layout==='marketing'?'campaign-ad.png':'popout-frame.png'),'image/png')};
+$('snapshot').onclick=()=>{if(!assetsReady())return toast('Wait for your images and selected font to load.');draw();if(captionOverflow)return toast('Shorten the on-image copy before exporting.');canvas.toBlob(b=>download(b,activeHolidayCard() ? "holiday-card.png" : state.layout==='marketing'?'campaign-ad.png':'popout-frame.png'),'image/png')};
 let downloadingFreeformImage=false;
 async function downloadFreeformImage(mime){
   if(downloadingFreeformImage||state.layout!=="freeform")return;
@@ -719,9 +733,10 @@ async function renderAnimation(onProgress = () => {}, {publish = false, announce
     requestPreview();
   }
 }
-$('export').onclick=async()=>{try{const blob=await renderAnimation();download(blob,(state.layout==='marketing'?'campaign-ad.':'popout-ad.')+(blob.type.includes('mp4')?'mp4':'webm'));toast('Video downloaded.')}catch(error){toast(error.message)}};
+$('export').onclick=async()=>{try{const blob=await renderAnimation();download(blob,(activeHolidayCard() ? "holiday-card." : state.layout === "marketing" ? "campaign-ad." : "popout-ad.")+(blob.type.includes('mp4')?'mp4':'webm'));toast('Video downloaded.')}catch(error){toast(error.message)}};
 
 function assetsReady() {
+  if (activeHolidayCard()) return holidayCardScene.ready(state.holidayCard);
   if (!designLayers.ready() || !FontLibrary.ready(state.captionFont)) return false;
   if(state.layout==="freeform"&&getFreeformBackground()){
     const bg=getFreeformBackground(),image=currentPageBackgroundImage();
@@ -863,6 +878,7 @@ function sanitizeProject(legacyBackground=false) {
       CAPTION_PLATFORMS.includes(key) && typeof value === "string").map(([key, value]) => [key, value.slice(0, 25000)]))
     : {};
   state.layers = sanitizeLayers(state.layers);
+  state.holidayCard = cleanHolidayCard(state.holidayCard);
   state.templateDocument=cleanDocument(state.templateDocument);
   state.freeformBackground=state.freeformBackground?cleanPageBackground(state.freeformBackground):null;
   if(state.templateDocument&&state.layout==="freeform"){const d=state.templateDocument;state.layers=d.pages[d.page].layers;}

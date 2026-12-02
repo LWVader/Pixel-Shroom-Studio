@@ -1,0 +1,299 @@
+const sceneWidth = 864;
+const covers = new Set(["candy-village", "magical-forest", "aurora-village", "snowfall-wonderland"]);
+const assetRoot = "/assets/holiday-cards/";
+const defaultGreeting = "May your holidays be filled with warmth, laughter, and a little everyday magic.";
+const lightColors = ["#ffe49b", "#ff5d81", "#90eaff", "#88ffbe", "#ffae6a"];
+
+export function cleanHolidayCard(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const field = (key, max) => typeof input[key] === "string" ? input[key].slice(0, max) : "";
+  return {
+    cover: covers.has(input.cover) ? input.cover : "candy-village",
+    to: field("to", 60),
+    from: field("from", 60),
+    greeting: field("greeting", 280)
+  };
+}
+
+const limit = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+const lerp = (start, end, progress) => start + (end - start) * progress;
+const interval = (progress, start, end) => limit((progress - start) / (end - start));
+const ease = progress => progress * progress * (3 - 2 * progress);
+
+function box(ctx, x, y, w, h, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fill();
+}
+
+function frameArt(ctx, image, x, y, width, height, fit) {
+  const scale = (fit === "cover" ? Math.max : Math.min)(width / image.naturalWidth, height / image.naturalHeight);
+  const w = image.naturalWidth * scale;
+  const h = image.naturalHeight * scale;
+  ctx.drawImage(image, x + (fit === "cover" ? width - w : (width - w) / 2), y + (height - h) / 2, w, h);
+}
+
+function snow(ctx, height, seconds) {
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 42; i++) {
+    const x = (i * 139.7 + Math.sin(i + seconds * .8) * 15 + sceneWidth) % sceneWidth;
+    const y = (i * 91.7 + seconds * (23 + i % 5 * 8)) % height;
+    ctx.globalAlpha = .23 + i % 5 * .11;
+    ctx.beginPath();
+    ctx.arc(x, y, 1 + i % 4 * .65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function printLines(ctx, value, width) {
+  const lines = [];
+  for (const paragraph of value.split(/\r?\n/)) {
+    let line = "";
+    for (const word of paragraph.trim().split(/\s+/).filter(Boolean)) {
+      const joined = line ? line + " " + word : word;
+      if (ctx.measureText(joined).width <= width) {
+        line = joined;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      for (const char of word) {
+        if (line && ctx.measureText(line + char).width > width) {
+          lines.push(line);
+          line = "";
+        }
+        line += char;
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function note(ctx, x, y, width, height, card) {
+  const paper = ctx.createLinearGradient(x, y, x + width, y);
+  paper.addColorStop(0, "#ddc695");
+  paper.addColorStop(.14, "#fff3d7");
+  paper.addColorStop(1, "#fff9ed");
+  box(ctx, x, y, width, height, 12, paper);
+  ctx.strokeStyle = "#bca274";
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(x + 14, y + 14, width - 28, height - 28);
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const center = x + width / 2;
+  ctx.fillStyle = "#285140";
+  ctx.font = "italic " + Math.round(width * .10) + "px Georgia, serif";
+  ctx.fillText("Made just for you", center, y + height * .16, width - 44);
+  ctx.fillStyle = "#79562c";
+  ctx.font = "italic " + Math.round(width * .055) + "px Georgia, serif";
+  if (card.to.trim()) ctx.fillText("To: " + card.to.trim(), center, y + height * .27, width - 50);
+  if (card.from.trim()) ctx.fillText("From: " + card.from.trim(), center, y + height * .85, width - 50);
+
+  const greeting = card.greeting.trim() || defaultGreeting;
+  let size = Math.round(width * .067);
+  let lines;
+  for (; size >= 10; size--) {
+    ctx.font = size + "px Georgia, serif";
+    lines = printLines(ctx, greeting, width - 52);
+    if (lines.length * size * 1.27 <= height * .47) break;
+  }
+  if (size < 10) {
+    size = 10;
+    ctx.font = "10px Georgia, serif";
+    lines = printLines(ctx, greeting.replace(/\s+/g, " "), width - 52);
+  }
+  ctx.fillStyle = "#353123";
+  const step = size * 1.27;
+  lines.forEach((line, i) => ctx.fillText(line, center, y + height * .55 + (i - (lines.length - 1) / 2) * step));
+  ctx.restore();
+}
+
+function insideCover(ctx, width, height, seconds) {
+  box(ctx, 0, 0, width, height, 12, "#0b2934");
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(0, 0, width, height, 12);
+  ctx.clip();
+  for (let i = 0; i < 18; i++) {
+    const x = (i * 71.13) % width;
+    const y = (i * 38.7 + seconds * (38 + i % 4 * 9)) % height;
+    ctx.fillStyle = lightColors[i % lightColors.length];
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(x, y, 2 + i % 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = "#d4b36c";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, width - 28, height - 28);
+  const center = width / 2;
+  const badgeY = height * .36;
+  const radius = width * .18;
+  const enamel = ctx.createRadialGradient(center - radius * .35, badgeY - radius * .45, 0, center, badgeY, radius);
+  enamel.addColorStop(0, "#e1f7e9");
+  enamel.addColorStop(.58, "#9cd2b4");
+  enamel.addColorStop(1, "#275b4f");
+  ctx.fillStyle = enamel;
+  ctx.strokeStyle = "#c7e8cf";
+  ctx.beginPath();
+  ctx.arc(center, badgeY, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#69472b";
+  ctx.fillRect(center - radius * .11, badgeY + radius * .38, radius * .22, radius * .23);
+  ctx.fillStyle = "#174d38";
+  for (let tier = 0; tier < 3; tier++) {
+    const half = radius * (.31 + tier * .13);
+    const top = badgeY - radius * (.52 - tier * .26);
+    ctx.beginPath();
+    ctx.moveTo(center, top);
+    ctx.lineTo(center + half, top + radius * .55);
+    ctx.lineTo(center - half, top + radius * .55);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffe2a0";
+  ctx.font = Math.round(radius * .36) + "px Georgia, serif";
+  ctx.fillText("✦", center, badgeY - radius * .45);
+  ctx.fillStyle = "#fff0ce";
+  ctx.font = "italic " + Math.round(width * .065) + "px Georgia, serif";
+  ctx.fillText("A little holiday magic,", center, height * .62, width * .84);
+  ctx.fillText("just for you.", center, height * .68, width * .84);
+  ctx.fillStyle = "#f2d095";
+  ctx.font = "600 " + Math.round(width * .04) + "px system-ui, sans-serif";
+  ctx.fillText("HAPPY HOLIDAYS", center, height * .78, width * .84);
+}
+
+function teamPose(progress, top, width, height, foot, touchX) {
+  const teamWidth = width * 1.34;
+  const teamHeight = teamWidth / 3;
+  const contactY = top + height * .44;
+  if (progress < .27) {
+    const fly = interval(progress, 0, .27);
+    return {x: lerp(sceneWidth + teamWidth, -teamWidth, fly), y: top + height * (.06 + Math.sin(fly * Math.PI) * .23),
+      angle: Math.sin(fly * 6) * .12, sx: -1, sy: 1, opacity: 1, width: teamWidth, height: teamHeight};
+  }
+  const approach = ease(interval(progress, .27, .38));
+  const splat = interval(progress, .38, .41);
+  const slide = interval(progress, .5, .72) ** 2;
+  const settle = ease(interval(progress, .72, .76));
+  const sx = lerp(lerp(1, .30, splat), .57, settle);
+  const sy = lerp(lerp(1, 1.4, splat), .83, settle);
+  const y = lerp(lerp(top - 25, contactY, approach), foot - teamHeight * sy / 2, slide);
+  return {x: lerp(-teamWidth, touchX - teamWidth * sx * .46, approach), y, angle: 0, sx, sy,
+    opacity: 1 - interval(progress, .76, .81), width: teamWidth, height: teamHeight};
+}
+
+function impactStars(ctx, x, y, progress) {
+  if (progress <= .38 || progress >= .48) return;
+  const amount = interval(progress, .38, .48);
+  ctx.save();
+  ctx.globalAlpha = 1 - amount;
+  ctx.textAlign = "center";
+  ctx.font = "28px Georgia, serif";
+  for (let i = 0; i < 9; i++) {
+    const angle = i * Math.PI * 2 / 9;
+    ctx.fillStyle = lightColors[i % lightColors.length];
+    const radius = 8 + amount * (42 + i % 3 * 18);
+    ctx.fillText(i % 3 ? "✦" : "✧", x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  }
+  ctx.restore();
+}
+
+export function createHolidayCardScene(loadImage) {
+  const images = new Map();
+  const leaf = document.createElement("canvas");
+  leaf.width = 380;
+  leaf.height = 532;
+  const leafCtx = leaf.getContext("2d");
+  const image = name => {
+    if (!images.has(name)) images.set(name, loadImage(assetRoot + name));
+    return images.get(name);
+  };
+  const loaded = img => img.complete && img.naturalWidth > 0;
+  const cardImages = card => ({
+    winter: image("winter-wonderland.webp"),
+    cover: image(card.cover + ".webp"),
+    sleigh: image("santa-sleigh.webp?v=2")
+  });
+  return {
+    ready(card) {
+      return Object.values(cardImages(card)).every(loaded);
+    },
+    draw(ctx, card, seconds, duration, height) {
+      const {winter, cover, sleigh} = cardImages(card);
+      const progress = limit(seconds / duration);
+      ctx.save();
+      ctx.fillStyle = "#153a54";
+      ctx.fillRect(0, 0, sceneWidth, height);
+      if (loaded(winter)) frameArt(ctx, winter, 0, 0, sceneWidth, height, "cover");
+      snow(ctx, height, seconds);
+      const width = Math.min(374, height * .58 / 1.4);
+      const pageHeight = width * 1.4;
+      const y = (height - pageHeight) / 2 + height * .02;
+      const partial = ease(interval(progress, .27, .38));
+      const open = ease(interval(progress, .81, .91));
+      const angle = (42 * partial + 138 * open) * Math.PI / 180;
+      const hinge = lerp((sceneWidth - width) / 2, sceneWidth / 2, open);
+      const shadow = ctx.createRadialGradient(sceneWidth / 2, y + pageHeight + 10, 0, sceneWidth / 2, y + pageHeight + 10, width);
+      shadow.addColorStop(0, "#03152288");
+      shadow.addColorStop(1, "#03152200");
+      ctx.save();
+      ctx.translate(sceneWidth / 2, y + pageHeight + 10);
+      ctx.scale(1, .12);
+      ctx.translate(-sceneWidth / 2, -y - pageHeight - 10);
+      ctx.fillStyle = shadow;
+      ctx.fillRect(sceneWidth / 2 - width, y + pageHeight + 10 - width, width * 2, width * 2);
+      ctx.restore();
+
+      if (partial > 0) note(ctx, hinge, y, width, pageHeight, card);
+      leafCtx.clearRect(0, 0, leaf.width, leaf.height);
+      if (angle < Math.PI / 2) {
+        box(leafCtx, 0, 0, leaf.width, leaf.height, 20, "#e9c983");
+        box(leafCtx, 4, 4, leaf.width - 8, leaf.height - 8, 17, "#08171d");
+        leafCtx.strokeStyle = "#b49858";
+        leafCtx.strokeRect(22, 22, leaf.width - 44, leaf.height - 44);
+        if (loaded(cover)) frameArt(leafCtx, cover, 26, 26, leaf.width - 52, leaf.height - 52, "contain");
+      } else {
+        insideCover(leafCtx, leaf.width, leaf.height, seconds);
+      }
+      const projected = Math.cos(angle) * width;
+      const span = Math.abs(projected);
+      if (span >= 1) {
+        const start = Math.min(hinge, hinge + projected);
+        if (span >= width * .995) ctx.drawImage(leaf, start, y, span, pageHeight);
+        else {
+          // Draw the hinged face with perspective as it rotates around the spine.
+          const strips = 38;
+          for (let i = 0; i < strips; i++) {
+            const fraction = i / strips;
+            const edge = projected > 0 ? fraction : 1 - fraction;
+            const stretch = 1 + Math.sin(angle) * edge * .085;
+            ctx.drawImage(leaf, fraction * leaf.width, 0, leaf.width / strips, leaf.height,
+              start + span * fraction, y + pageHeight * (1 - stretch) / 2, span / strips + .35, pageHeight * stretch);
+          }
+        }
+      }
+      const touchX = (sceneWidth - width) / 2 + Math.cos(42 * Math.PI / 180) * width * .75;
+      const team = teamPose(progress, y, width, pageHeight, height - 32, touchX);
+      if (loaded(sleigh) && team.opacity > 0) {
+        ctx.save();
+        ctx.globalAlpha = team.opacity;
+        ctx.translate(team.x, team.y);
+        ctx.rotate(team.angle);
+        ctx.scale(team.sx, team.sy);
+        ctx.drawImage(sleigh, -team.width / 2, -team.height / 2, team.width, team.height);
+        ctx.restore();
+      }
+      impactStars(ctx, touchX, y + pageHeight * .44, progress);
+      ctx.restore();
+    }
+  };
+}
