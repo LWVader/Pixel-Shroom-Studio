@@ -64,13 +64,13 @@ test('studio sells exactly one USD 2.95 card and fulfills only verified payments
  const page=await request(root);
  assert.equal(page.status,200);
  const html=await page.text();
- assert.match(html, /<script defer src="\/assets\/holiday-cards\/card-motion\.js"><\/script>/);
- assert.match(page.headers.get('Content-Security-Policy'), /script-src 'self'/);
+ assert.match(html, /<script nonce="[^"]+" defer src="\/assets\/holiday-cards\/card-motion\.js\?v=new-year"><\/script>/);
+ assert.match(page.headers.get('Content-Security-Policy'), /script-src 'nonce-[\w+/=]+'/);
  assert.match(html,/Continue to Stripe · \$2\.95/);
  assert.doesNotMatch(html,/class="corner bottom"/);
  assert.match(html,/Enchanted Christmas Village Under Aurora Lights/);
  assert.match(html,/\/assets\/holiday-cards\/aurora-village-thumb.webp/);
- for (const script of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script[1]);
+ for (const script of html.matchAll(/<script nonce="[^"]+">([\s\S]*?)<\/script>/g)) new Function(script[1]);
 
  const data=new FormData();
  for (const [name,value] of Object.entries({theme:'aurora-village',greeting:'Merry Christmas!',recipient:'Alex',sender:'Loren'})) data.set(name,value);
@@ -190,4 +190,23 @@ test('the homepage examples show Candy Winter Village with an interactive top ca
  const sharing=html.split('<div class="sharing-image"')[1].split('<div class="sharing-copy"')[0];
  assert.match(sharing,/class="sharing-card"><img src="\/assets\/holiday-cards\/candy-village\.webp"/);
  assert.match(html,/value="evergreen" checked/);
+});
+
+test('New Year is selectable and its saved card renders the celebration with the personal greeting', async t=>{
+ const {sqlite,request}=model();
+ t.after(()=>sqlite.close());
+ const landing=await (await request(root)).text();
+ assert.match(landing,/name="theme" value="new-year"/);
+ assert.match(landing,/new-year-thumb\.webp/);
+ const token='b'.repeat(64);
+ sqlite.prepare('INSERT INTO holiday_cards(draft_id,card_token,recipient,sender,greeting,theme,expires_at) VALUES(?,?,?,?,?,?,?)')
+  .run('a'.repeat(64),token,'Avery','Loren','Here’s to 2027!','new-year',Date.now()+60_000);
+ const response=await request(root+'/card/'+token);
+ assert.equal(response.status,200);
+ const html=await response.text();
+ assert.match(html,/data-theme="new-year"/);
+ assert.match(html,/new-year\.webp/);
+ assert.match(html,/new-year-rig/);
+ assert.match(html,/Cheers to the New Year!/);
+ assert.match(html,/Here’s to 2027!/);
 });
