@@ -100,12 +100,121 @@
   return {begin:crash,canAnimate:()=>loaded&&!reduced.matches,reset,pause(stage){stop();active=stage;completion=null;overlay.hidden=true}};
 
  }
+ function createNewYearFlight(scene,left){
+  const panel=left.querySelector?.('.new-year-interior');
+  const overlay=scene?.querySelector?.('.new-year-flight');
+  if(!panel||!overlay||typeof window.matchMedia!=='function')return null;
+  const rig=overlay.querySelector('.new-year-rig');
+  const ball=rig.querySelector('.new-year-ball');
+  const canvas=panel.querySelector('.new-year-fireworks');
+  const paint=canvas.getContext('2d');
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const colors=['#ffd16d','#6ceaff','#ffa1ee','#d5bcff','#b6ffa9'];
+  let launchTimer, animation, frame, previousTime, time, nextShell, index, shells;
+
+  function reset(){
+   clearTimeout(launchTimer);
+   if(animation){animation.cancel();animation=null}
+   if(frame){cancelAnimationFrame(frame);frame=0}
+   if(paint)paint.clearRect(0,0,canvas.width,canvas.height);
+   overlay.hidden=true;
+   panel.classList.remove('is-awaiting-impact','has-impacted');
+  }
+  reduced.addEventListener?.('change',()=>{if(reduced.matches)reset()});
+
+  function drawFireworks(now){
+   const width=canvas.clientWidth,height=canvas.clientHeight;
+   const ratio=Math.min(2,window.devicePixelRatio||1);
+   if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+   }
+   time+=Math.min(40,now-(previousTime??now))/1000;
+   previousTime=now;
+   if(time>=nextShell){
+    const slot=index++%colors.length;
+    shells.push({start:time,x:[.30,.72,.49,.21,.77][slot],y:[.27,.36,.18,.47,.22][slot],
+     color:colors[slot],sparks:Array.from({length:56},(_,i)=>{
+      const angle=i*Math.PI*2/56+(Math.random()-.5)*.15;
+      const velocity=.14+Math.random()*.21;
+      return {vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,life:.6+Math.random()*.75};
+     })});
+    nextShell=time+(slot%2?.76:1.05);
+   }
+   paint.setTransform(ratio,0,0,ratio,0,0);
+   paint.clearRect(0,0,width,height);
+   paint.globalCompositeOperation='lighter';
+   paint.lineCap='round';
+   shells=shells.filter(shell=>time-shell.start<2.22);
+   for(const shell of shells){
+    const age=time-shell.start,x=shell.x*width,y=shell.y*height;
+    paint.strokeStyle=shell.color;paint.fillStyle=shell.color;
+    if(age<.78){
+     const tail=Math.max(0,(age-.13)/.78), head=age/.78;
+     const fromX=x+(1-tail)*width*.12,fromY=height-(height-y)*tail;
+     const toX=x+(1-head)*width*.12,toY=height-(height-y)*head;
+     paint.globalAlpha=.72;paint.lineWidth=1.15;paint.beginPath();
+     paint.moveTo(fromX,fromY);paint.lineTo(toX,toY);paint.stroke();
+     paint.fillRect(toX-1,toY-1,2.3,2.3);
+     continue;
+    }
+    const burst=age-.78;
+    const distance=t=>1-Math.exp(-3.1*t);
+    for(const spark of shell.sparks){
+     if(burst>spark.life)continue;
+     const behind=Math.max(0,burst-.09);
+     const endX=x+spark.vx*width*distance(burst),endY=y+spark.vy*width*distance(burst)+width*.16*burst**2;
+     paint.globalAlpha=(1-burst/spark.life)**1.45;
+     paint.lineWidth=burst<.3?1.35:.8;
+     paint.beginPath();
+     paint.moveTo(x+spark.vx*width*distance(behind),y+spark.vy*width*distance(behind)+width*.16*behind**2);
+     paint.lineTo(endX,endY);paint.stroke();
+     paint.fillRect(endX,endY,1.15,1.15);
+    }
+   }
+   paint.globalAlpha=1;
+   frame=requestAnimationFrame(drawFireworks);
+  }
+
+  function swing(){
+   const target=panel.getBoundingClientRect(), sceneBox=scene.getBoundingClientRect();
+   const width=target.width;
+   if(width<10||!ball.complete||!ball.naturalWidth){panel.classList.remove('is-awaiting-impact');return}
+   const length=width*.92, endAngle=Math.asin(.28/.92);
+   const pivotX=target.left-sceneBox.left+width*.50;
+   const pivotY=target.top-sceneBox.top+width*.49-length*Math.cos(endAngle);
+   const pose=(degrees,offset)=>({transform:`translate(${pivotX}px,${pivotY}px) rotate(${degrees}deg)`,offset});
+   rig.style.setProperty('--chain-length',length+'px');
+   rig.style.setProperty('--ball-size',width*.41+'px');
+   overlay.hidden=false;
+   animation=rig.animate([pose(81,0),pose(68,.23),pose(44,.61),pose(endAngle*180/Math.PI,1)],{
+    duration:1530,easing:'cubic-bezier(.45,.08,.69,1)',fill:'both'
+   });
+   animation.onfinish=()=>{
+    overlay.hidden=true;animation.cancel();animation=null;
+    panel.classList.remove('is-awaiting-impact');
+    panel.classList.add('has-impacted');
+   };
+  }
+  function start(){
+   reset();
+   if(reduced.matches)return;
+   previousTime=undefined;time=0;nextShell=.09;index=0;shells=[];
+   if(paint)frame=requestAnimationFrame(drawFireworks);
+   if(typeof rig.animate!=='function')return;
+   panel.classList.add('is-awaiting-impact');
+   // Wait for the desktop hinge and mobile interior layout to settle before measuring.
+   launchTimer=setTimeout(swing,830);
+  }
+  return {start,reset};
+ }
+
  displays.forEach(display=>{
   const stage=display.querySelector('.holiday-card-stage'), cover=stage.querySelector('.holiday-card-cover');
   const front=stage.querySelector('.holiday-card-front'),left=stage.querySelector('.holiday-card-left'),right=stage.querySelector('.holiday-card-right');
   const button=display.querySelector('.open-button');
   const scene=display.closest?.('.holiday-scene');
   const newYear=()=>stage.dataset?.theme==='new-year';
+  const celebration=createNewYearFlight(scene,left);
   const motion=scene&&!newYear()&&typeof window!=='undefined'&&window.matchMedia&&typeof Element!=='undefined'&&Element.prototype.animate?createSantaFlight(scene):null;
   const book=stage.querySelector('.holiday-book');
   let open=false,opening=false,drag=null,suppressClickUntil=0,tiltX=-4,tiltY=-18;
@@ -123,6 +232,8 @@
    left.inert=!open;left.setAttribute('aria-hidden',String(!open));
    right.inert=!open;right.setAttribute('aria-hidden',String(!open));
    button.setAttribute('aria-expanded',String(open));button.removeAttribute?.('aria-busy');button.textContent=open?'Close card':'Open card';
+   if(open&&newYear())celebration?.start();
+   else celebration?.reset();
   }
   function startOpening(){
    if(newYear()||!motion?.canAnimate()){motion?.pause(stage);showState(true);return}
