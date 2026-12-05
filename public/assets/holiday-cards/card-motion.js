@@ -105,20 +105,27 @@
   const overlay=scene?.querySelector?.('.new-year-flight');
   if(!panel||!overlay||typeof window.matchMedia!=='function')return null;
   const rig=overlay.querySelector('.new-year-rig');
+  const chain=overlay.querySelector('.new-year-chain');
   const ball=rig.querySelector('.new-year-ball');
   const canvas=panel.querySelector('.new-year-fireworks');
   const paint=canvas.getContext('2d');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const colors=['#ffd16d','#6ceaff','#ff81ce','#debdff','#b6ffa9','#ff8564'];
   const launchSites=[[.23,.30],[.75,.30],[.49,.16],[.31,.43],[.69,.48],[.83,.21]];
-  let launchTimer, animation, frame, previousTime, time, nextShell, index, shells;
+  let launchTimer, animation, chainMotion, frame, previousTime, time, nextShell, index, shells;
+
+  function stopSwing(){
+   overlay.hidden=true;
+   animation?.cancel();
+   chainMotion?.cancel();
+   animation=chainMotion=null;
+  }
 
   function reset(){
    clearTimeout(launchTimer);
-   if(animation){animation.cancel();animation=null}
+   stopSwing();
    if(frame){cancelAnimationFrame(frame);frame=0}
    if(paint)paint.clearRect(0,0,canvas.width,canvas.height);
-   overlay.hidden=true;
    panel.classList.remove('is-awaiting-impact','has-impacted');
   }
   reduced.addEventListener?.('change',()=>{if(reduced.matches)reset()});
@@ -200,6 +207,8 @@
    const rx=Math.min(width*1.02,sceneBox.width*.37);
    const ry=Math.min(width*.8,(sceneBox.height-cy-size*.51)/.79);
    const top=Math.min(size*.45,cy-width*.45);
+   // Keep the anchor above the scene and the opposite end on the ball's eye bolt.
+   const anchorX=cx, anchorY=-Math.max(36,size*.56);
    const point=(x,y)=>[cx+rx*x,cy+ry*y];
    // Trace the open top, broad left arc and lower loop of a numeral 6.
    const path=[
@@ -208,8 +217,8 @@
     [point(.67,.40),point(.83,-.03),point(.45,-.36),point(.15,-.22),.9,-37,-18],
     [point(.15,-.22),point(.1,-.17),point(.03,-.09),point(0,0),1,-18,8]
    ];
-   const keyframes=[];
-   let start=0;
+   const keyframes=[], chainFrames=[];
+   let start=0,longest=0;
    for(const [a,b,c,d,end,fromAngle,toAngle] of path){
     for(let i=0;i<=16;i++){
      if(i===0&&start>0)continue;
@@ -218,18 +227,31 @@
      const x=Math.max(size*.22,Math.min(sceneBox.width-size*.22,axis(0)));
      const y=axis(1), angle=fromAngle+(toAngle-fromAngle)*t;
      const rad=angle*Math.PI/180;
-     keyframes.push({transform:`translate(${x+length*Math.sin(rad)}px,${y-length*Math.cos(rad)}px) rotate(${angle}deg)`,offset:start+(end-start)*t});
+     const offset=start+(end-start)*t;
+     keyframes.push({transform:`translate(${x+length*Math.sin(rad)}px,${y-length*Math.cos(rad)}px) rotate(${angle}deg)`,offset});
+     const dx=x+size*.46*Math.sin(rad)-anchorX;
+     const dy=y-size*.46*Math.cos(rad)-anchorY;
+     const distance=Math.hypot(dx,dy);
+     longest=Math.max(longest,distance);
+     chainFrames.push({height:distance+'px',transform:`translate(${anchorX-size*.0525}px,${anchorY}px) rotate(${-Math.atan2(dx,dy)}rad)`,offset});
     }
     start=end;
    }
    rig.style.setProperty('--chain-length',length+'px');
-   rig.style.setProperty('--ball-size',size+'px');
+   overlay.style.setProperty('--ball-size',size+'px');
+   const linkStep=Math.max(4,size*.09);
+   chain.style.setProperty('--link-step',linkStep+'px');
+   chain.replaceChildren(...Array.from({length:Math.ceil(longest/linkStep)+1},(_,i)=>{
+    const link=document.createElement('i');
+    link.style.setProperty('--link',i);
+    return link;
+   }));
    overlay.hidden=false;
-   animation=rig.animate(keyframes,{
-    duration:4050,easing:'cubic-bezier(.29,.07,.65,.84)',fill:'both'
-   });
+   const timing={duration:4050,easing:'cubic-bezier(.29,.07,.65,.84)',fill:'both'};
+   animation=rig.animate(keyframes,timing);
+   chainMotion=chain.animate(chainFrames,timing);
    animation.onfinish=()=>{
-    overlay.hidden=true;animation.cancel();animation=null;
+    stopSwing();
     panel.classList.remove('is-awaiting-impact');
     panel.classList.add('has-impacted');
     if(paint)[0,2,5].forEach((slot,i)=>launchShell(slot,time-.75+i*.14,true));

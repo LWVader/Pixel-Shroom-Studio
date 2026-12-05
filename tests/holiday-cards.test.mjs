@@ -64,7 +64,7 @@ test('studio sells exactly one USD 2.95 card and fulfills only verified payments
  const page=await request(root);
  assert.equal(page.status,200);
  const html=await page.text();
- assert.match(html, /<script nonce="[^"]+" defer src="\/assets\/holiday-cards\/card-motion\.js\?v=new-year-finale"><\/script>/);
+ assert.match(html, /<script nonce="[^"]+" defer src="\/assets\/holiday-cards\/card-motion\.js\?v=new-year-anchor"><\/script>/);
  assert.match(page.headers.get('Content-Security-Policy'), /script-src 'nonce-[\w+/=]+'/);
  assert.match(html,/Continue to Stripe · \$2\.95/);
  assert.doesNotMatch(html,/class="corner bottom"/);
