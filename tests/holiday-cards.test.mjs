@@ -64,7 +64,7 @@ test('studio sells exactly one USD 2.95 card and fulfills only verified payments
  const page=await request(root);
  assert.equal(page.status,200);
  const html=await page.text();
- assert.match(html, /<script nonce="[^"]+" defer src="\/assets\/holiday-cards\/card-motion\.js\?v=new-year-anchor"><\/script>/);
+ assert.match(html, /<script nonce="[^"]+" defer src="\/assets\/holiday-cards\/card-motion\.js\?v=new-year-pendulum"><\/script>/);
  assert.match(page.headers.get('Content-Security-Policy'), /script-src 'nonce-[\w+/=]+'/);
  assert.match(html,/Continue to Stripe · \$2\.95/);
  assert.doesNotMatch(html,/class="corner bottom"/);
@@ -198,15 +198,19 @@ test('New Year is selectable and its saved card renders the celebration with the
  const landing=await (await request(root)).text();
  assert.match(landing,/name="theme" value="new-year"/);
  assert.match(landing,/new-year-thumb\.webp/);
- const token='b'.repeat(64);
- sqlite.prepare('INSERT INTO holiday_cards(draft_id,card_token,recipient,sender,greeting,theme,expires_at) VALUES(?,?,?,?,?,?,?)')
-  .run('a'.repeat(64),token,'Avery','Loren','Here’s to 2027!','new-year',Date.now()+60_000);
- const response=await request(root+'/card/'+token);
- assert.equal(response.status,200);
- const html=await response.text();
- assert.match(html,/data-theme="new-year"/);
- assert.match(html,/new-year\.webp/);
- assert.match(html,/new-year-rig/);
- assert.match(html,/Cheers to the New Year!/);
- assert.match(html,/Here’s to 2027!/);
+ const covers=[['new-year','new-year.webp'],['new-year-midnight','new-year-midnight-cave.webp'],['new-year-fireworks','new-year-fireworks.jpg']];
+ for(const [index,[theme,art]] of covers.entries()){
+  assert.ok(landing.includes('name="theme" value="'+theme+'"'));
+  const token=(index+1).toString().repeat(64);
+  sqlite.prepare('INSERT INTO holiday_cards(draft_id,card_token,recipient,sender,greeting,theme,expires_at) VALUES(?,?,?,?,?,?,?)')
+   .run(token,token,'Avery','Loren','Here’s to 2027!',theme,Date.now()+60_000);
+  const response=await request(root+'/card/'+token);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.ok(html.includes('data-theme="'+theme+'" data-occasion="new-year"'));
+  assert.ok(html.includes('src="/assets/holiday-cards/'+art+'"'));
+  assert.match(html,/new-year-rig/);
+  assert.match(html,/Cheers to the New Year!/);
+  assert.match(html,/Here’s to 2027!/);
+ }
 });

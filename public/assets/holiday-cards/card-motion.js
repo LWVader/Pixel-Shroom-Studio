@@ -112,13 +112,12 @@
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const colors=['#ffd16d','#6ceaff','#ff81ce','#debdff','#b6ffa9','#ff8564'];
   const launchSites=[[.23,.30],[.75,.30],[.49,.16],[.31,.43],[.69,.48],[.83,.21]];
-  let launchTimer, animation, chainMotion, frame, previousTime, time, nextShell, index, shells;
+  let launchTimer, animation, frame, previousTime, time, nextShell, index, shells;
 
   function stopSwing(){
    overlay.hidden=true;
    animation?.cancel();
-   chainMotion?.cancel();
-   animation=chainMotion=null;
+   animation=null;
   }
 
   function reset(){
@@ -201,55 +200,41 @@
    const target=panel.getBoundingClientRect(), sceneBox=scene.getBoundingClientRect();
    const width=target.width;
    if(width<10||!ball.complete||!ball.naturalWidth){panel.classList.remove('is-awaiting-impact');return}
-   const length=width*.82,size=width*.43;
-   const cx=target.left-sceneBox.left+width*.5;
-   const cy=target.top-sceneBox.top+target.height*.5;
-   const rx=Math.min(width*1.02,sceneBox.width*.37);
-   const ry=Math.min(width*.8,(sceneBox.height-cy-size*.51)/.79);
-   const top=Math.min(size*.45,cy-width*.45);
-   // Keep the anchor above the scene and the opposite end on the ball's eye bolt.
-   const anchorX=cx, anchorY=-Math.max(36,size*.56);
-   const point=(x,y)=>[cx+rx*x,cy+ry*y];
-   // Trace the open top, broad left arc and lower loop of a numeral 6.
-   const path=[
-    [[cx+rx*.82,top],point(-.54,-1.24),point(-1.14,-.55),point(-.92,.25),.42,59,23],
-    [point(-.92,.25),point(-.81,.95),point(.37,1.04),point(.67,.40),.72,23,-37],
-    [point(.67,.40),point(.83,-.03),point(.45,-.36),point(.15,-.22),.9,-37,-18],
-    [point(.15,-.22),point(.1,-.17),point(.03,-.09),point(0,0),1,-18,8]
-   ];
-   const keyframes=[], chainFrames=[];
-   let start=0,longest=0;
-   for(const [a,b,c,d,end,fromAngle,toAngle] of path){
-    for(let i=0;i<=16;i++){
-     if(i===0&&start>0)continue;
-     const t=i/16,s=1-t;
-     const axis=k=>s**3*a[k]+3*s*s*t*b[k]+3*s*t*t*c[k]+t**3*d[k];
-     const x=Math.max(size*.22,Math.min(sceneBox.width-size*.22,axis(0)));
-     const y=axis(1), angle=fromAngle+(toAngle-fromAngle)*t;
-     const rad=angle*Math.PI/180;
-     const offset=start+(end-start)*t;
-     keyframes.push({transform:`translate(${x+length*Math.sin(rad)}px,${y-length*Math.cos(rad)}px) rotate(${angle}deg)`,offset});
-     const dx=x+size*.46*Math.sin(rad)-anchorX;
-     const dy=y-size*.46*Math.cos(rad)-anchorY;
-     const distance=Math.hypot(dx,dy);
-     longest=Math.max(longest,distance);
-     chainFrames.push({height:distance+'px',transform:`translate(${anchorX-size*.0525}px,${anchorY}px) rotate(${-Math.atan2(dx,dy)}rad)`,offset});
-    }
-    start=end;
+   const size=width*.43;
+   const anchorX=target.left-sceneBox.left+width*.5;
+   const anchorY=-Math.max(48,size*.78);
+   // The ball center reaches the center of the page at the bottom of the arc.
+   const length=target.top-sceneBox.top+target.height*.5-anchorY;
+   const horizontalRoom=Math.max(0,anchorX-size*.18);
+   const amplitude=Math.max(.1,Math.asin(Math.min(Math.sin(Math.PI/3),horizontalRoom/length)));
+   // Integrate angular acceleration from gravity. Normalize the resulting time
+   // to the shot duration, retaining the natural gain in speed on the descent.
+   const step=1/240;
+   const samples=[];
+   let angle=-amplitude, speed=0, time=0;
+   while(angle<0){
+    if(samples.length===0||time-samples.at(-1).time>=1/80) samples.push({time,angle});
+    speed-=Math.sin(angle)*step;
+    const next=angle+speed*step;
+    time+=next>=0?(-angle/speed):step;
+    angle=next;
    }
+   samples.push({time,angle:0});
+   const keyframes=samples.map(sample=>({
+    transform:`translate(${anchorX}px,${anchorY}px) rotate(${sample.angle}rad)`,
+    offset:sample.time/time
+   }));
    rig.style.setProperty('--chain-length',length+'px');
    overlay.style.setProperty('--ball-size',size+'px');
    const linkStep=Math.max(4,size*.09);
    chain.style.setProperty('--link-step',linkStep+'px');
-   chain.replaceChildren(...Array.from({length:Math.ceil(longest/linkStep)+1},(_,i)=>{
+   chain.replaceChildren(...Array.from({length:Math.ceil((length-size*.46)/linkStep)+1},(_,i)=>{
     const link=document.createElement('i');
     link.style.setProperty('--link',i);
     return link;
    }));
    overlay.hidden=false;
-   const timing={duration:4050,easing:'cubic-bezier(.29,.07,.65,.84)',fill:'both'};
-   animation=rig.animate(keyframes,timing);
-   chainMotion=chain.animate(chainFrames,timing);
+   animation=rig.animate(keyframes,{duration:2450,fill:'both'});
    animation.onfinish=()=>{
     stopSwing();
     panel.classList.remove('is-awaiting-impact');
@@ -275,7 +260,7 @@
   const front=stage.querySelector('.holiday-card-front'),left=stage.querySelector('.holiday-card-left'),right=stage.querySelector('.holiday-card-right');
   const button=display.querySelector('.open-button');
   const scene=display.closest?.('.holiday-scene');
-  const newYear=()=>stage.dataset?.theme==='new-year';
+  const newYear=()=>stage.dataset?.occasion==='new-year';
   const celebration=createNewYearFlight(scene,left);
   const motion=scene&&!newYear()&&typeof window!=='undefined'&&window.matchMedia&&typeof Element!=='undefined'&&Element.prototype.animate?createSantaFlight(scene):null;
   const book=stage.querySelector('.holiday-book');
