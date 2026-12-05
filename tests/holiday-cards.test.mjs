@@ -80,6 +80,12 @@ test('studio sells exactly one USD 2.95 card and fulfills only verified payments
  data.set('photo',new File([photo],'front.webp',{type:'image/webp'}));
 
  assert.equal((await request(root+'/checkout',{method:'POST',body:data,headers:{Origin:'https://unrelated.example'}})).status,403);
+ const retired=new FormData();
+ retired.set('greeting','Happy New Year!');
+ for(const theme of ['new-year-midnight','new-year-fireworks']){
+  retired.set('theme',theme);
+  assert.equal((await request(root+'/checkout',{method:'POST',body:retired,headers:{Origin:origin}})).status,400);
+ }
  assert.equal(stripeCalls,0);
  const started=await request(root+'/checkout',{method:'POST',body:data,headers:{Origin:origin}});
  assert.equal(started.status,201);
@@ -198,9 +204,16 @@ test('New Year is selectable and its saved card renders the celebration with the
  const landing=await (await request(root)).text();
  assert.match(landing,/name="theme" value="new-year"/);
  assert.match(landing,/new-year-thumb\.webp/);
- const covers=[['new-year','new-year.webp'],['new-year-midnight','new-year-midnight-cave.webp'],['new-year-fireworks','new-year-fireworks.jpg']];
- for(const [index,[theme,art]] of covers.entries()){
-  assert.ok(landing.includes('name="theme" value="'+theme+'"'));
+ const covers=[
+  ['new-year','new-year.webp',true],
+  ['new-year-neon-rooftop','new-year-neon-rooftop.webp',true],
+  ['new-year-lantern-lake','new-year-lantern-lake.webp',true],
+  ['new-year-frostlight-cavern','new-year-frostlight-cavern.webp',true],
+  ['new-year-midnight','new-year-midnight-cave.webp',false],
+  ['new-year-fireworks','new-year-fireworks.jpg',false]
+ ];
+ for(const [index,[theme,art,selectable]] of covers.entries()){
+  assert.equal(landing.includes('name="theme" value="'+theme+'"'),selectable);
   const token=(index+1).toString().repeat(64);
   sqlite.prepare('INSERT INTO holiday_cards(draft_id,card_token,recipient,sender,greeting,theme,expires_at) VALUES(?,?,?,?,?,?,?)')
    .run(token,token,'Avery','Loren','Here’s to 2027!',theme,Date.now()+60_000);
