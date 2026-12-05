@@ -105,7 +105,8 @@
   const front=stage.querySelector('.holiday-card-front'),left=stage.querySelector('.holiday-card-left'),right=stage.querySelector('.holiday-card-right');
   const button=display.querySelector('.open-button');
   const scene=display.closest?.('.holiday-scene');
-  const motion=scene&&typeof window!=='undefined'&&window.matchMedia&&typeof Element!=='undefined'&&Element.prototype.animate?createSantaFlight(scene):null;
+  const newYear=()=>stage.dataset?.theme==='new-year';
+  const motion=scene&&!newYear()&&typeof window!=='undefined'&&window.matchMedia&&typeof Element!=='undefined'&&Element.prototype.animate?createSantaFlight(scene):null;
   const book=stage.querySelector('.holiday-book');
   let open=false,opening=false,drag=null,suppressClickUntil=0,tiltX=-4,tiltY=-18;
   function applyTilt(){if(book?.style){book.style.setProperty('--tilt-x',tiltX+'deg');book.style.setProperty('--tilt-y',tiltY+'deg')}}
@@ -124,7 +125,7 @@
    button.setAttribute('aria-expanded',String(open));button.removeAttribute?.('aria-busy');button.textContent=open?'Close card':'Open card';
   }
   function startOpening(){
-   if(!motion?.canAnimate()){motion?.pause(stage);showState(true);return}
+   if(newYear()||!motion?.canAnimate()){motion?.pause(stage);showState(true);return}
    opening=true;button.textContent='Cancel opening';button.setAttribute('aria-busy','true');
    // Measure the real projected outside face at the precise 42-degree stopping
    // angle, without displaying an intermediate frame. Then animate to it.
@@ -136,10 +137,16 @@
    motion.begin(stage,target,()=>{if(opening){stage.classList.toggle('is-impact',true);}},()=>{if(opening)showState(true)});
   }
   function toggleCard(){
-   if(open||opening){motion?.reset();showState(false)}
+   if(open||opening){if(!newYear())motion?.reset();showState(false)}
    else startOpening();
   }
   button.addEventListener('click',toggleCard);
+  stage.addEventListener('cardthemechange',()=>{
+   if(newYear())motion?.pause(stage);
+   else motion?.reset();
+   showState(false);
+   if(stage.scrollLeft)stage.scrollLeft=0;
+  });
   cover.addEventListener('click',()=>{if(!open&&!opening&&Date.now()>=suppressClickUntil)startOpening()});
   stage.addEventListener('keydown',event=>{if(event.target!==stage)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCard()}else if(event.key==='Escape'&&(open||opening)){event.preventDefault();toggleCard()}});
   stage.querySelectorAll('img').forEach(img=>{img.draggable=false;img.addEventListener('dragstart',event=>event.preventDefault())});
