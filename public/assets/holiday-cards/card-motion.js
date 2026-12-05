@@ -109,7 +109,8 @@
   const canvas=panel.querySelector('.new-year-fireworks');
   const paint=canvas.getContext('2d');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const colors=['#ffd16d','#6ceaff','#ffa1ee','#d5bcff','#b6ffa9'];
+  const colors=['#ffd16d','#6ceaff','#ff81ce','#debdff','#b6ffa9','#ff8564'];
+  const launchSites=[[.23,.30],[.75,.30],[.49,.16],[.31,.43],[.69,.48],[.83,.21]];
   let launchTimer, animation, frame, previousTime, time, nextShell, index, shells;
 
   function reset(){
@@ -122,6 +123,16 @@
   }
   reduced.addEventListener?.('change',()=>{if(reduced.matches)reset()});
 
+  function launchShell(slot,start,grand=false){
+   const [x,y]=launchSites[slot];
+   const count=grand?104:72;
+   const willow=slot===0||slot===3;
+   shells.push({start,x,y,willow,grand,color:colors[slot],sparks:Array.from({length:count},(_,i)=>{
+    const angle=i*Math.PI*2/count+(Math.random()-.5)*.13;
+    const speed=(.13+Math.random()*.22)*(grand?1.23:1);
+    return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:.75+Math.random()*(willow?1.0:.66),twinkle:Math.random()*Math.PI*2};
+   })});
+  }
   function drawFireworks(now){
    const width=canvas.clientWidth,height=canvas.clientHeight;
    const ratio=Math.min(2,window.devicePixelRatio||1);
@@ -132,41 +143,45 @@
    previousTime=now;
    if(time>=nextShell){
     const slot=index++%colors.length;
-    shells.push({start:time,x:[.30,.72,.49,.21,.77][slot],y:[.27,.36,.18,.47,.22][slot],
-     color:colors[slot],sparks:Array.from({length:56},(_,i)=>{
-      const angle=i*Math.PI*2/56+(Math.random()-.5)*.15;
-      const velocity=.14+Math.random()*.21;
-      return {vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,life:.6+Math.random()*.75};
-     })});
-    nextShell=time+(slot%2?.76:1.05);
+    launchShell(slot,time,slot===2);
+    if(slot===0||slot===4)launchShell((slot+3)%colors.length,time+.11);
+    nextShell=time+(slot%2?.57:.47);
    }
    paint.setTransform(ratio,0,0,ratio,0,0);
    paint.clearRect(0,0,width,height);
    paint.globalCompositeOperation='lighter';
    paint.lineCap='round';
-   shells=shells.filter(shell=>time-shell.start<2.22);
+   shells=shells.filter(shell=>time-shell.start<2.56);
    for(const shell of shells){
     const age=time-shell.start,x=shell.x*width,y=shell.y*height;
+    if(age<0)continue;
     paint.strokeStyle=shell.color;paint.fillStyle=shell.color;
     if(age<.78){
      const tail=Math.max(0,(age-.13)/.78), head=age/.78;
      const fromX=x+(1-tail)*width*.12,fromY=height-(height-y)*tail;
      const toX=x+(1-head)*width*.12,toY=height-(height-y)*head;
-     paint.globalAlpha=.72;paint.lineWidth=1.15;paint.beginPath();
+     paint.globalAlpha=.49;paint.lineWidth=3.4;paint.beginPath();
+     paint.moveTo(fromX,fromY);paint.lineTo(toX,toY);paint.stroke();
+     paint.globalAlpha=.88;paint.lineWidth=1.1;paint.beginPath();
      paint.moveTo(fromX,fromY);paint.lineTo(toX,toY);paint.stroke();
      paint.fillRect(toX-1,toY-1,2.3,2.3);
      continue;
     }
     const burst=age-.78;
-    const distance=t=>1-Math.exp(-3.1*t);
+    if(burst<.18){
+     paint.globalAlpha=(.18-burst)*3;
+     paint.beginPath();paint.arc(x,y,width*(.012+burst*.085),0,Math.PI*2);paint.fill();
+    }
+    const distance=t=>1-Math.exp(-(shell.willow?2.3:3.45)*t);
+    const gravity=width*(shell.willow?.19:.105);
     for(const spark of shell.sparks){
      if(burst>spark.life)continue;
-     const behind=Math.max(0,burst-.09);
-     const endX=x+spark.vx*width*distance(burst),endY=y+spark.vy*width*distance(burst)+width*.16*burst**2;
-     paint.globalAlpha=(1-burst/spark.life)**1.45;
-     paint.lineWidth=burst<.3?1.35:.8;
+     const behind=Math.max(0,burst-(shell.willow?.24:.13));
+     const endX=x+spark.vx*width*distance(burst),endY=y+spark.vy*width*distance(burst)+gravity*burst**2;
+     paint.globalAlpha=(1-burst/spark.life)**1.28*(.77+.23*Math.sin(burst*37+spark.twinkle));
+     paint.lineWidth=burst<.35?(shell.grand?1.85:1.35):.95;
      paint.beginPath();
-     paint.moveTo(x+spark.vx*width*distance(behind),y+spark.vy*width*distance(behind)+width*.16*behind**2);
+     paint.moveTo(x+spark.vx*width*distance(behind),y+spark.vy*width*distance(behind)+gravity*behind**2);
      paint.lineTo(endX,endY);paint.stroke();
      paint.fillRect(endX,endY,1.15,1.15);
     }
@@ -179,20 +194,45 @@
    const target=panel.getBoundingClientRect(), sceneBox=scene.getBoundingClientRect();
    const width=target.width;
    if(width<10||!ball.complete||!ball.naturalWidth){panel.classList.remove('is-awaiting-impact');return}
-   const length=width*.92, endAngle=Math.asin(.28/.92);
-   const pivotX=target.left-sceneBox.left+width*.50;
-   const pivotY=target.top-sceneBox.top+width*.49-length*Math.cos(endAngle);
-   const pose=(degrees,offset)=>({transform:`translate(${pivotX}px,${pivotY}px) rotate(${degrees}deg)`,offset});
+   const length=width*.82,size=width*.43;
+   const cx=target.left-sceneBox.left+width*.5;
+   const cy=target.top-sceneBox.top+target.height*.5;
+   const rx=Math.min(width*1.02,sceneBox.width*.37);
+   const ry=Math.min(width*.8,(sceneBox.height-cy-size*.51)/.79);
+   const top=Math.min(size*.45,cy-width*.45);
+   const point=(x,y)=>[cx+rx*x,cy+ry*y];
+   // Trace the open top, broad left arc and lower loop of a numeral 6.
+   const path=[
+    [[cx+rx*.82,top],point(-.54,-1.24),point(-1.14,-.55),point(-.92,.25),.42,59,23],
+    [point(-.92,.25),point(-.81,.95),point(.37,1.04),point(.67,.40),.72,23,-37],
+    [point(.67,.40),point(.83,-.03),point(.45,-.36),point(.15,-.22),.9,-37,-18],
+    [point(.15,-.22),point(.1,-.17),point(.03,-.09),point(0,0),1,-18,8]
+   ];
+   const keyframes=[];
+   let start=0;
+   for(const [a,b,c,d,end,fromAngle,toAngle] of path){
+    for(let i=0;i<=16;i++){
+     if(i===0&&start>0)continue;
+     const t=i/16,s=1-t;
+     const axis=k=>s**3*a[k]+3*s*s*t*b[k]+3*s*t*t*c[k]+t**3*d[k];
+     const x=Math.max(size*.22,Math.min(sceneBox.width-size*.22,axis(0)));
+     const y=axis(1), angle=fromAngle+(toAngle-fromAngle)*t;
+     const rad=angle*Math.PI/180;
+     keyframes.push({transform:`translate(${x+length*Math.sin(rad)}px,${y-length*Math.cos(rad)}px) rotate(${angle}deg)`,offset:start+(end-start)*t});
+    }
+    start=end;
+   }
    rig.style.setProperty('--chain-length',length+'px');
-   rig.style.setProperty('--ball-size',width*.41+'px');
+   rig.style.setProperty('--ball-size',size+'px');
    overlay.hidden=false;
-   animation=rig.animate([pose(81,0),pose(68,.23),pose(44,.61),pose(endAngle*180/Math.PI,1)],{
-    duration:1530,easing:'cubic-bezier(.45,.08,.69,1)',fill:'both'
+   animation=rig.animate(keyframes,{
+    duration:4050,easing:'cubic-bezier(.29,.07,.65,.84)',fill:'both'
    });
    animation.onfinish=()=>{
     overlay.hidden=true;animation.cancel();animation=null;
     panel.classList.remove('is-awaiting-impact');
     panel.classList.add('has-impacted');
+    if(paint)[0,2,5].forEach((slot,i)=>launchShell(slot,time-.75+i*.14,true));
    };
   }
   function start(){
