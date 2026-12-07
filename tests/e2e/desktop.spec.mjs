@@ -39,34 +39,48 @@ test("portfolio filter and keyboard dismissal", async ({ page }) => {
   await expect(page.locator(".work-card:visible")).toHaveCount(5);
 });
 
-test("food campaign links preserve portfolio filters and lead to the Attention Pack", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const serviceName = "Explore food & beverage campaign visuals";
-  await expect(page.getByRole("link", { name: serviceName })).toBeHidden();
-  await page.getByRole("button", { name: "Food & Drink", exact: true }).click();
-  await expect(page.locator(".work-card:visible")).toHaveCount(2);
-  await expect(page.getByRole("link", { name: serviceName })).toBeVisible();
-  for (const name of ["Orbit Roast", "Boom Bun"]) {
-    await page.getByRole("button", { name: new RegExp(name) }).click();
-    const dialog = page.getByRole("dialog", { name });
-    await expect(dialog.getByRole("link", { name: serviceName })).toHaveAttribute(
-      "href",
-      "/services/food-beverage-campaign-visuals",
-    );
-    await page.keyboard.press("Escape");
-  }
-  await page.getByRole("link", { name: serviceName }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Food & Beverage Launch Campaign Visuals That Stop the Scroll",
-  );
-  await page.getByRole("link", { name: "See How It Works" }).click();
-  await expect(page).toHaveURL(/#process$/);
-  await page.getByRole("link", { name: "Order the $79 Attention Pack", exact: true }).click();
-  await expect(page).toHaveURL(/attention-pack#order$/);
-  await expect(page.getByRole("button", { name: "Buy the Attention Pack" })).toBeEnabled();
-});
+for (const { filter, serviceName, servicePath, cases, heading } of [
+  {
+    filter: "Food & Drink",
+    serviceName: "Explore food & beverage campaign visuals",
+    servicePath: "/services/food-beverage-campaign-visuals",
+    cases: ["Orbit Roast", "Boom Bun"],
+    heading: "Food & Beverage Launch Campaign Visuals That Stop the Scroll",
+  },
+  {
+    filter: "Music",
+    serviceName: "Explore music & creator campaign visuals",
+    servicePath: "/services/music-creator-launch-visuals",
+    cases: ["Static Bloom"],
+    heading: "Music Release & Creator Campaign Visuals That Stop the Scroll",
+  },
+]) {
+  test(`${filter} campaign links preserve portfolio filtering and lead to checkout`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: serviceName })).toBeHidden();
+    await page.getByRole("button", { name: filter, exact: true }).click();
+    await expect(page.locator(".work-card:visible")).toHaveCount(cases.length);
+    await expect(page.getByRole("link", { name: serviceName })).toBeVisible();
+    for (const name of cases) {
+      await page.getByRole("button", { name: new RegExp(name) }).click();
+      const dialog = page.getByRole("dialog", { name });
+      await expect(dialog.getByRole("link", { name: serviceName })).toHaveAttribute(
+        "href",
+        servicePath,
+      );
+      await page.keyboard.press("Escape");
+    }
+    await page.getByRole("link", { name: serviceName }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await page.getByRole("link", { name: "See How It Works" }).click();
+    await expect(page).toHaveURL(/#process$/);
+    await page.getByRole("link", { name: "Order the $79 Attention Pack", exact: true }).click();
+    await expect(page).toHaveURL(/attention-pack#order$/);
+    await expect(page.getByRole("button", { name: "Buy the Attention Pack" })).toBeEnabled();
+  });
+}
 
 test("homepage shows both service offers and independent fictional examples", async ({ page }) => {
   await page.goto("/");
