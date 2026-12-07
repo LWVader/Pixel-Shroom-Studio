@@ -39,6 +39,35 @@ test("portfolio filter and keyboard dismissal", async ({ page }) => {
   await expect(page.locator(".work-card:visible")).toHaveCount(5);
 });
 
+test("food campaign links preserve portfolio filters and lead to the Attention Pack", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const serviceName = "Explore food & beverage campaign visuals";
+  await expect(page.getByRole("link", { name: serviceName })).toBeHidden();
+  await page.getByRole("button", { name: "Food & Drink", exact: true }).click();
+  await expect(page.locator(".work-card:visible")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: serviceName })).toBeVisible();
+  for (const name of ["Orbit Roast", "Boom Bun"]) {
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog.getByRole("link", { name: serviceName })).toHaveAttribute(
+      "href",
+      "/services/food-beverage-campaign-visuals",
+    );
+    await page.keyboard.press("Escape");
+  }
+  await page.getByRole("link", { name: serviceName }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Food & Beverage Launch Campaign Visuals That Stop the Scroll",
+  );
+  await page.getByRole("link", { name: "See How It Works" }).click();
+  await expect(page).toHaveURL(/#process$/);
+  await page.getByRole("link", { name: "Order the $79 Attention Pack", exact: true }).click();
+  await expect(page).toHaveURL(/attention-pack#order$/);
+  await expect(page.getByRole("button", { name: "Buy the Attention Pack" })).toBeEnabled();
+});
+
 test("homepage shows both service offers and independent fictional examples", async ({ page }) => {
   await page.goto("/");
   await expect(

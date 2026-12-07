@@ -46,6 +46,7 @@ if (menuToggle) {
 const cases = {
   orbit: {
     name: "Orbit Roast",
+    sector: "food",
     image: "orbit-roast",
     alt: "A giant coffee bean hangs above a violet city at night.",
     brief: "An independent roaster wants to launch a bold midnight blend.",
@@ -56,6 +57,7 @@ const cases = {
   },
   boom: {
     name: "Boom Bun",
+    sector: "food",
     image: "boom-bun",
     alt: "A small terrier runs through a diner with a burger.",
     brief: "A retro diner needs a playful launch visual for its signature cheeseburger.",
@@ -154,6 +156,7 @@ function filterCards(selected) {
   for (const button of filterButtons)
     button.setAttribute("aria-pressed", String(button === selected));
   document.querySelector("#work").dataset.industry = sector;
+  document.getElementById("food-filter-service").hidden = sector !== "food";
   let count = 0;
   for (const card of cards) {
     card.hidden = sector !== "all" && sector !== card.dataset.sector;
@@ -194,6 +197,7 @@ function openCase(study) {
   mainImage.alt = study.alt;
   mainImage.classList.toggle("uploaded-art", Boolean(study.imageUrl));
   mainImage.src = study.imageUrl || `/assets/campaign-examples/${study.image}.webp`;
+  dialog.querySelector("#case-food-service").hidden = study.sector !== "food";
   shareLink.hidden = !study.sharePath;
   if (study.sharePath) shareLink.href = study.sharePath;
   else shareLink.removeAttribute("href");

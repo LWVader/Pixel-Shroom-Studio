@@ -163,6 +163,26 @@ test("homepage links all canonical service pages and publishes accurate offer an
   );
 });
 
+test("food and beverage service FAQ schema matches the published FAQ", async (t) => {
+  const site = await setup(t);
+  const response = await site.call("/services/food-beverage-campaign-visuals");
+  assert.equal(response.status, 200);
+  const markup = await response.text();
+  assert.doesNotMatch(markup, /\bindie\b/i);
+  const faq = JSON.parse(
+    markup.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1],
+  );
+  const visible = [...markup.matchAll(/<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g)].map(
+    ([, question, answer]) => [question, answer].map((text) => text.replace(/\s+/g, " ").trim()),
+  );
+  assert.equal(faq["@type"], "FAQPage");
+  assert.equal(visible.length, 4);
+  assert.deepEqual(
+    faq.mainEntity.map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]),
+    visible,
+  );
+});
+
 test("legacy gallery artwork URLs serve the same protected files as the new URLs", async (t) => {
   const site = await setup(t);
   for (const filename of [
