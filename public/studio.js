@@ -48,6 +48,8 @@ const cases = {
     name: "Orbit Roast",
     sector: "food",
     image: "orbit-roast",
+    sharePath: "/services/food-beverage-campaign-visuals#orbit-roast",
+    shareLabel: "See all five Orbit Roast visuals",
     alt: "A giant coffee bean hangs above a violet city at night.",
     brief: "An independent roaster wants to launch a bold midnight blend.",
     value:
@@ -186,7 +188,6 @@ function addFilter(sector) {
 
 const dialog = document.querySelector("#case-dialog");
 const shareLink = document.createElement("a");
-shareLink.textContent = "Open shareable campaign page";
 shareLink.className = "text-link campaign-share-link";
 shareLink.hidden = true;
 dialog?.querySelector(".case-copy").append(shareLink);
@@ -204,6 +205,7 @@ function openCase(study) {
   for (const service of dialog.querySelectorAll("[data-case-service]")) {
     service.hidden = service.dataset.caseService !== study.sector;
   }
+  shareLink.textContent = study.shareLabel || "Open shareable campaign page";
   shareLink.hidden = !study.sharePath;
   if (study.sharePath) shareLink.href = study.sharePath;
   else shareLink.removeAttribute("href");

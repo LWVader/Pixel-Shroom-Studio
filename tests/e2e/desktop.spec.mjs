@@ -89,6 +89,25 @@ for (const { filter, serviceName, servicePath, cases, heading } of [
   });
 }
 
+test("Orbit Roast opens a complete five-image case study", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Orbit Roast/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Orbit Roast" });
+  await dialog.getByRole("link", { name: "See all five Orbit Roast visuals" }).click();
+  await expect(page).toHaveURL(/food-beverage-campaign-visuals#orbit-roast$/);
+
+  const study = page.getByRole("article", { name: "Orbit Roast · Midnight Blend Launch" });
+  await expect(study).toContainText("art-directed by LWVader");
+  const images = study.getByRole("img");
+  await expect(images).toHaveCount(5);
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+  }
+  await study.getByRole("link", { name: "Get the $79 Attention Pack" }).click();
+  await expect(page).toHaveURL(/attention-pack#order$/);
+});
+
 test("homepage leads with the Attention Pack and offers an email fallback if checkout is down", async ({
   page,
 }) => {
