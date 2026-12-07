@@ -2,7 +2,9 @@ export const maxZipBytes = 50 * 1024 * 1024;
 
 export function checkZipFile(name, size) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,115}\.zip$/.test(name)) {
-    throw new Error("Use a filename such as Orbit-Roast-Campaign.zip with letters, numbers, hyphens, dots or underscores.");
+    throw new Error(
+      "Use a filename such as Orbit-Roast-Campaign.zip with letters, numbers, hyphens, dots or underscores.",
+    );
   }
   if (size > maxZipBytes || size < 22) throw new Error("Choose a ZIP file up to 50 MiB.");
 }
@@ -14,8 +16,11 @@ export async function campaignZipPath(orderId, name, bytes) {
   let end = bytes.length - 22;
   const firstCandidate = Math.max(0, end - 65535);
   while (end >= firstCandidate) {
-    if (zip.getUint32(end, true) === 0x06054b50 &&
-        end + 22 + zip.getUint16(end + 20, true) === bytes.length) break;
+    if (
+      zip.getUint32(end, true) === 0x06054b50 &&
+      end + 22 + zip.getUint16(end + 20, true) === bytes.length
+    )
+      break;
     end--;
   }
   if (end < firstCandidate) throw new Error("The ZIP has an incomplete directory.");
@@ -30,7 +35,11 @@ export async function campaignZipPath(orderId, name, bytes) {
 }
 
 export function alreadyUploaded(result) {
-  return [result?.status, result?.statusCode, result?.originalError?.statusCode].some((value) => String(value) === "409") ||
+  return (
+    [result?.status, result?.statusCode, result?.originalError?.statusCode].some(
+      (value) => String(value) === "409",
+    ) ||
     ["Duplicate", "ResourceAlreadyExists"].includes(result?.error) ||
-    /(?:already exists|duplicate)/i.test(result?.message ?? "");
+    /(?:already exists|duplicate)/i.test(result?.message ?? "")
+  );
 }

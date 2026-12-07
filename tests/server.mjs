@@ -1,6 +1,6 @@
-import {createServer} from "node:http";
-import {Readable} from "node:stream";
-import {createFixture} from "./fixture.mjs";
+import { createServer } from "node:http";
+import { Readable } from "node:stream";
+import { createFixture } from "./fixture.mjs";
 
 const origin = "http://127.0.0.1:4173";
 const fixture = await createFixture();
@@ -17,7 +17,9 @@ const server = createServer(async (request, reply) => {
     if (url.pathname === "/__test/configure-monthly" && request.method === "POST") {
       const enabled = url.searchParams.get("enabled") === "true";
       fixture.env.CAMPAIGN_MONTHLY_PRICE_ID = enabled ? "price_fixture_monthly" : "";
-      fixture.env.CAMPAIGN_BILLING_PORTAL_URL = enabled ? "https://billing.stripe.com/p/login/fixture" : "";
+      fixture.env.CAMPAIGN_BILLING_PORTAL_URL = enabled
+        ? "https://billing.stripe.com/p/login/fixture"
+        : "";
       reply.writeHead(204).end();
       return;
     }
@@ -26,16 +28,23 @@ const server = createServer(async (request, reply) => {
       if (!redirect) {
         reply.writeHead(404).end();
       } else {
-        reply.writeHead(200, {"Content-Type": "application/json"}).end(JSON.stringify({redirect}));
+        reply
+          .writeHead(200, { "Content-Type": "application/json" })
+          .end(JSON.stringify({ redirect }));
       }
       return;
     }
 
     const method = request.method;
     const body = method === "GET" || method === "HEAD" ? null : Readable.toWeb(request);
-    const response = await fixture.request(new Request(url, {
-      method, headers: request.headers, body, ...(body ? {duplex: "half"} : {})
-    }));
+    const response = await fixture.request(
+      new Request(url, {
+        method,
+        headers: request.headers,
+        body,
+        ...(body ? { duplex: "half" } : {}),
+      }),
+    );
     reply.writeHead(response.status, Object.fromEntries(response.headers));
     if (response.body) Readable.fromWeb(response.body).pipe(reply);
     else reply.end();

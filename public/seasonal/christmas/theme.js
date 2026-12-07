@@ -7,7 +7,7 @@
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("theme.css", document.currentScript.src);
-  stylesheet.addEventListener("load", decorate, {once: true});
+  stylesheet.addEventListener("load", decorate, { once: true });
   document.head.append(stylesheet);
 
   function decorate() {
@@ -43,7 +43,9 @@
     motion.className = "pss-xmas-motion";
     motion.textContent = "Pause decorations";
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => { motion.hidden = motionPreference.matches; };
+    const syncMotion = () => {
+      motion.hidden = motionPreference.matches;
+    };
     motionPreference.addEventListener("change", syncMotion);
     syncMotion();
     motion.addEventListener("click", () => {

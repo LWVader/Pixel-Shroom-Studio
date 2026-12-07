@@ -18,6 +18,8 @@ npm.cmd test
 
 On macOS and Linux, use `npm` in place of `npm.cmd`. Run `npm run test:api` for browser-free Worker checks or `npm run test:e2e` for Chromium browser checks. On Linux, use `npx playwright install --with-deps chromium` if Chromium needs system libraries.
 
+Use `npm run format` to format source files and `npm run format:check` to check formatting. VS Code’s Prettier extension uses the same repository configuration.
+
 The suite starts a local test site on port 4173 with an in-memory SQLite database and simulated Stripe Checkout. It checks desktop and mobile navigation, portfolio filtering, footer sign-in, checkout and brief submission, Campaign Admin, the Gmail draft, and AD Studio access. Failed browser tests save traces in `test-results`. Production credentials and deployed infrastructure are unnecessary for these tests.
 
 ## Set up Cloudflare
@@ -30,6 +32,7 @@ The suite starts a local test site on port 4173 with an in-memory SQLite databas
    ```
 
    If Cloudflare reports that `pixel-shroom-campaigns` does not exist, create it once with `npm.cmd run db:create`. If it already exists in the correct account, use that database. Wrangler resolves `CAMPAIGN_DB` by its `database_name` in `wrangler.jsonc`. Use `npm` on macOS or Linux. Use a separate database and hostname for staging.
+
 2. Set a unique, randomly generated administrator password of at least 24 characters as the `ADMIN_PASSWORD` Worker secret. Enter it when Wrangler prompts.
 
    ```powershell
@@ -37,6 +40,7 @@ The suite starts a local test site on port 4173 with an in-memory SQLite databas
    ```
 
    The deployment command below applies pending D1 migrations, including the administrator sign-in rate limit. The homepage footer mushroom opens the password form.
+
 3. Connect the same Stripe account used by the earlier storefront. The archived Stripe checkout function reads `STRIPE_SECRET_KEY` from its server environment. The Worker uses that same secret name. If it is already set on this Worker, keep it. If it lived in the old checkout service, set the same authorized key directly in Cloudflare or through Wrangler. Use a test key for staging.
 
    ```powershell
@@ -44,6 +48,7 @@ The suite starts a local test site on port 4173 with an in-memory SQLite databas
    ```
 
    Sign in to Campaign Admin and choose **Check Stripe connection** to confirm the API responds and shows the expected test or live mode. An existing active one-time $79 USD Stripe Price can be linked with `CAMPAIGN_ATTENTION_PRICE_ID`. If the setting is absent or still references the previous one-time $199 USD Price, the Worker creates the line item at the server-owned $79 price instead. It verifies paid Checkout Sessions at $79 and preserves fulfillment of previously issued $199 Attention Pack sessions. The landing page add-on remains $199.
+
 4. Run `npm.cmd run deploy` in PowerShell. This applies pending D1 migrations before deploying the Worker to its existing route or domain. For a Git-connected Cloudflare Worker, commit the updated `wrangler.jsonc` and `package.json` to the branch Cloudflare deploys. Set its deploy command to `npm run deploy` and give the build token permission to run D1 migrations, or run `npm.cmd run db:migrate` locally before the Git deployment.
 
    Verify the public homepage, footer sign-in, a test Stripe purchase and return to the campaign brief, and AD Studio. Set `CAMPAIGN_SITE_URL` if checkout should return to a specific origin. Optionally set `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `ADMIN_ALERT_EMAIL` for notifications about submitted briefs.
@@ -100,7 +105,7 @@ Copy the update archive over your project using the paths inside the ZIP. Remove
 - `public/admin-ad-studio/assets/frame-*.png`
 - `public/admin-ad-studio/assets/cube-*.png`
 
-The archive includes prebuilt AD Studio assets. After changing AD Studio source files, run `npm ci` and `npm run build:ad-studio` before deploying. Publish the updated Worker and static assets together. This update uses the existing publishing tables.
+The repository includes the active prebuilt AD Studio assets in `public/admin-ad-studio/dist/`. After changing AD Studio source files, run `npm ci` and `npm run build:ad-studio` before deploying. Commit the updated HTML and generated assets together. The build removes superseded bundles. Publish the updated Worker and static assets together. This update uses the existing publishing tables.
 
 ## Email a finished ZIP
 
