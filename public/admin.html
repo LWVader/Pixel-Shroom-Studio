@@ -23,15 +23,13 @@
         <button class="secondary" id="sign-out" type="button" hidden>Sign out</button>
       </div>
     </header>
-    <main class="wrap admin-main" id="main">
+    <main class="wrap admin-main" id="main" tabindex="-1">
       <div class="admin-heading">
         <div>
           <p class="eyebrow">Studio admin</p>
           <h1>Campaign orders</h1>
         </div>
         <div class="admin-actions" id="admin-actions" hidden>
-          <a class="secondary" href="#campaign-publisher">Publish campaigns</a>
-          <button type="button" id="refresh" class="secondary">Refresh orders</button>
           <a class="secondary" href="/admin/holiday-cards">Send complimentary holiday card</a>
           <a class="button" id="ad-studio-view" href="/admin-ad-studio/">Open AD Studio</a>
         </div>
@@ -46,7 +44,112 @@
         /></label>
         <button class="button" type="submit" disabled>Sign in</button>
       </form>
-      <section class="admin-panel" id="stripe-panel" aria-labelledby="stripe-title" hidden>
+      <nav class="admin-directory" id="admin-directory" aria-label="Campaign admin sections" hidden>
+        <a href="#workflow-overview">Workflow</a>
+        <a href="#orders">Orders &amp; briefs</a>
+        <a href="#campaign-publisher">Campaign publisher</a>
+        <a href="#monthly-delivery-panel">Monthly delivery</a>
+        <a href="#stripe-panel">Stripe connection</a>
+      </nav>
+      <section
+        id="workflow-overview"
+        tabindex="-1"
+        class="admin-panel"
+        aria-labelledby="workflow-title"
+        hidden
+      >
+        <div class="orders-top">
+          <h2 id="workflow-title">Campaign workflow</h2>
+          <span id="workflow-total"></span>
+        </div>
+        <div id="workflow-bar" class="workflow-bar" aria-hidden="true"></div>
+        <div id="workflow-counts" class="workflow-counts"></div>
+        <h3 class="activity-heading">Recent order activity</h3>
+        <ul id="workflow-activity" class="workflow-activity"></ul>
+      </section>
+      <section
+        class="admin-panel orders"
+        id="orders"
+        tabindex="-1"
+        aria-labelledby="orders-title"
+        hidden
+      >
+        <div class="orders-top">
+          <h2 id="orders-title">Orders &amp; briefs</h2>
+          <button type="button" id="refresh" class="secondary">Refresh orders</button>
+          <label
+            >Find in loaded orders
+            <input id="order-search" type="search" placeholder="Business, email or industry"
+          /></label>
+        </div>
+        <p class="status" id="order-status" role="status"></p>
+        <ul id="order-list" class="order-list"></ul>
+        <button class="secondary" type="button" id="more-orders" hidden>Load more orders</button>
+      </section>
+      <section
+        class="admin-panel"
+        id="campaign-publisher"
+        tabindex="-1"
+        aria-labelledby="publisher-title"
+        hidden
+      >
+        <div class="orders-top">
+          <div>
+            <p class="eyebrow">Public portfolio</p>
+            <h2 id="publisher-title">Campaign publisher</h2>
+          </div>
+          <div class="publisher-actions">
+            <button class="secondary" type="button" id="protect-existing-previews" hidden>
+              Protect existing previews</button
+            ><button class="secondary" type="button" id="new-campaign">New campaign</button>
+          </div>
+        </div>
+        <p id="publisher-status" class="status" role="status"></p>
+        <ul class="order-list" id="publisher-list"></ul>
+        <button class="secondary" type="button" id="more-campaigns" hidden>
+          Load more campaigns
+        </button>
+        <form class="brief-form portfolio-form" id="portfolio-form" hidden>
+          <div class="publisher-fields">
+            <label>Campaign name<input name="name" maxlength="100" required /></label>
+            <label
+              >Industry<select name="sector" required>
+                <option value="" disabled selected>Choose an industry</option>
+              </select></label
+            >
+            <label>Tagline<input name="tagline" maxlength="160" required /></label>
+            <label
+              >Palette <input name="palette" placeholder="#D9FF55, #21192B" maxlength="60"
+            /></label>
+            <label>Campaign brief<textarea name="brief" maxlength="600" required></textarea></label>
+            <label
+              >Why this creative works<textarea name="value" maxlength="800" required></textarea>
+            </label>
+            <label
+              >Artwork<input name="image" type="file" accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <label>Artwork description<input name="alt" maxlength="160" required /></label>
+          </div>
+          <p class="muted">
+            Public artwork uses an Example watermark. Clean artwork stays in Campaign Admin and AD
+            Studio.
+          </p>
+          <img id="publisher-image" alt="" hidden />
+          <div class="admin-actions">
+            <button class="secondary" type="submit" value="draft">Save as draft</button>
+            <button class="button" type="submit" value="live">Publish to site</button>
+            <button class="secondary" id="cancel-campaign" type="button">Cancel</button>
+          </div>
+          <p id="publisher-form-status" class="status" role="status"></p>
+        </form>
+      </section>
+      <section
+        class="admin-panel"
+        id="stripe-panel"
+        tabindex="-1"
+        aria-labelledby="stripe-title"
+        hidden
+      >
         <div class="orders-top">
           <h2 id="stripe-title">Stripe connection</h2>
           <button class="secondary" id="check-stripe" type="button">Check Stripe connection</button>
@@ -58,6 +161,7 @@
       <section
         class="admin-panel"
         id="monthly-delivery-panel"
+        tabindex="-1"
         aria-labelledby="monthly-delivery-title"
         hidden
       >
@@ -110,79 +214,6 @@
           means the email provider accepted the message; check Resend for delivery or bounce
           details. Review uncertain sends before resending manually.
         </p>
-      </section>
-      <section id="workflow-overview" class="admin-panel" aria-labelledby="workflow-title" hidden>
-        <div class="orders-top">
-          <h2 id="workflow-title">Campaign workflow</h2>
-          <span id="workflow-total"></span>
-        </div>
-        <div id="workflow-bar" class="workflow-bar" aria-hidden="true"></div>
-        <div id="workflow-counts" class="workflow-counts"></div>
-        <h3 class="activity-heading">Recent order activity</h3>
-        <ul id="workflow-activity" class="workflow-activity"></ul>
-      </section>
-      <section class="admin-panel orders" id="orders" aria-labelledby="orders-title" hidden>
-        <div class="orders-top">
-          <h2 id="orders-title">Orders &amp; briefs</h2>
-          <label
-            >Find in loaded orders
-            <input id="order-search" type="search" placeholder="Business, email or industry"
-          /></label>
-        </div>
-        <p class="status" id="order-status" role="status"></p>
-        <ul id="order-list" class="order-list"></ul>
-        <button class="secondary" type="button" id="more-orders" hidden>Load more orders</button>
-      </section>
-      <section class="admin-panel" id="campaign-publisher" aria-labelledby="publisher-title" hidden>
-        <div class="orders-top">
-          <div>
-            <p class="eyebrow">Public portfolio</p>
-            <h2 id="publisher-title">Campaign publisher</h2>
-          </div>
-          <div class="publisher-actions">
-            <button class="secondary" type="button" id="protect-existing-previews" hidden>
-              Protect existing previews</button
-            ><button class="secondary" type="button" id="new-campaign">New campaign</button>
-          </div>
-        </div>
-        <p id="publisher-status" class="status" role="status"></p>
-        <ul class="order-list" id="publisher-list"></ul>
-        <button class="secondary" type="button" id="more-campaigns" hidden>
-          Load more campaigns
-        </button>
-        <form class="brief-form portfolio-form" id="portfolio-form" hidden>
-          <div class="publisher-fields">
-            <label>Campaign name<input name="name" maxlength="100" required /></label>
-            <label
-              >Industry<select name="sector" required>
-                <option value="" disabled selected>Choose an industry</option>
-              </select></label
-            >
-            <label>Tagline<input name="tagline" maxlength="160" required /></label>
-            <label
-              >Palette <input name="palette" placeholder="#D9FF55, #21192B" maxlength="60"
-            /></label>
-            <label>Campaign brief<textarea name="brief" maxlength="600" required></textarea></label>
-            <label
-              >Why this creative works<textarea name="value" maxlength="800" required></textarea>
-            </label>
-            <label
-              >Artwork<input name="image" type="file" accept="image/jpeg,image/png,image/webp"
-            /></label>
-            <label>Artwork description<input name="alt" maxlength="160" required /></label>
-          </div>
-          <p class="muted">
-            Public artwork uses an Example watermark. Clean artwork stays in Campaign Admin and AD
-            Studio.
-          </p>
-          <img id="publisher-image" alt="" hidden />
-          <div class="admin-actions">
-            <button class="secondary" type="submit" value="draft">Save as draft</button>
-            <button class="button" type="submit" value="live">Publish to site</button>
-            <button class="secondary" id="cancel-campaign" type="button">Cancel</button>
-          </div>
-          <p id="publisher-form-status" class="status" role="status"></p>
-        </form>
       </section>
       <dialog id="order-detail" aria-labelledby="detail-title">
         <div class="detail-inner">

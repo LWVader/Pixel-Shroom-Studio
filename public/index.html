@@ -29,56 +29,93 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap header-row">
+      <div class="wrap header-row header-row--public">
         <a class="wordmark" href="/" aria-label="Pixel Shroom Studio home"
           ><img src="/assets/pixel-shroom-logo-128.webp" width="40" height="40" alt="" /><span
             >PIXEL SHROOM <b>STUDIO</b></span
           ></a
         >
-        <nav aria-label="Main navigation">
-          <a href="#work">Work</a><a href="#extras">More services</a><a href="#process">Process</a
-          ><a href="#faq">FAQ</a><a href="/holiday-cards">Holiday cards</a>
+        <button
+          type="button"
+          class="site-menu-toggle"
+          aria-expanded="false"
+          aria-controls="main-navigation"
+          hidden
+        >
+          Menu
+        </button>
+        <nav id="main-navigation" class="site-menu" aria-label="Main navigation">
+          <a href="#work">Portfolio</a>
+          <a href="#services">Services</a>
+          <a href="/holiday-cards">Holiday cards</a>
+          <a href="#faq">FAQ</a>
         </nav>
-        <a class="button small header-cta" href="#pack" aria-label="Get an Attention Pack"
+        <a class="button small header-cta" href="#pack"
           ><span class="wide-cta">Get an Attention Pack</span
           ><span class="short-cta">Get the Pack</span><span aria-hidden="true">↗</span></a
         >
       </div>
     </header>
-    <main id="main">
-      <section class="hero" aria-labelledby="headline">
-        <div class="hero-background" aria-hidden="true">
+    <main id="main" tabindex="-1">
+      <section class="hero wrap" aria-labelledby="headline">
+        <div class="hero-copy">
+          <p class="eyebrow"><span aria-hidden="true"></span> Independent creative studio</p>
+          <h1 id="headline">Good ads.<br /><em>Weird worlds.</em></h1>
+          <p class="intro">Surreal campaign artwork for brands, launches, and social feeds.</p>
+          <div class="actions">
+            <a class="button" href="#pack"
+              >Explore the $79 Attention Pack <span aria-hidden="true">↗</span></a
+            >
+            <a class="text-link" href="#work">See campaign work</a>
+          </div>
+        </div>
+        <figure class="hero-background">
           <img
             src="/assets/sir-shroomalot.webp"
             srcset="/assets/sir-shroomalot-768.webp 768w, /assets/sir-shroomalot.webp 1440w"
-            sizes="(max-width: 700px) 100vw, min(70vw, 1120px)"
+            sizes="(max-width: 700px) calc(100vw - 34px), (max-width: 1100px) 53vw, 590px"
             width="1440"
             height="1440"
             fetchpriority="high"
-            alt=""
+            alt="Sir Shroomalot, the Pixel Shroom Studio mushroom mascot"
           />
-        </div>
-        <div class="hero-copy wrap">
-          <p class="eyebrow"><span aria-hidden="true"></span> Independent creative studio</p>
-          <h1 id="headline">Good ads.<br /><em>Weird worlds.</em></h1>
-          <p class="intro">campaign art for brands that want scroll-stopping visuals.</p>
-          <div class="actions">
-            <a class="button" href="#pack"
-              >Get the Attention Pack <span aria-hidden="true">↗</span></a
-            ><a class="text-link" href="#work"
-              >Explore the work <span aria-hidden="true">↓</span></a
-            >
-          </div>
-        </div>
+        </figure>
       </section>
-      <div class="sector-bar">
-        <div class="wrap sectors">
-          <span>FOOD &amp; DRINK</span><b aria-hidden="true">✦</b><span>GAMING</span
-          ><b aria-hidden="true">✦</b><span>MUSIC &amp; CREATORS</span><b aria-hidden="true">✦</b
-          ><span>STREETWEAR</span>
-        </div>
-      </div>
-      <section id="work" class="section wrap" aria-labelledby="work-title">
+      <section
+        id="services"
+        class="wrap service-directory"
+        aria-labelledby="services-title"
+        tabindex="-1"
+      >
+        <h2 id="services-title">Studio services</h2>
+        <ul class="service-directory-grid">
+          <li>
+            <a href="#pack"
+              ><span>Attention Pack</span><small>$79 one time</small
+              ><span class="arrow" aria-hidden="true">↗</span></a
+            >
+          </li>
+          <li>
+            <a href="#monthly"
+              ><span>Monthly Asset Pack</span><small>$49 per month</small
+              ><span class="arrow" aria-hidden="true">↗</span></a
+            >
+          </li>
+          <li>
+            <a href="#landing"
+              ><span>One-page landing page</span><small>$199 add-on</small
+              ><span class="arrow" aria-hidden="true">↗</span></a
+            >
+          </li>
+          <li>
+            <a href="/holiday-cards"
+              ><span>Holiday cards</span><small>Personalize and send online</small
+              ><span class="arrow" aria-hidden="true">↗</span></a
+            >
+          </li>
+        </ul>
+      </section>
+      <section id="work" tabindex="-1" class="section wrap" aria-labelledby="work-title">
         <div class="section-top">
           <div>
             <p class="eyebrow">The portfolio</p>
@@ -86,7 +123,7 @@
           </div>
           <p>See how a product becomes the center of a surreal campaign.</p>
         </div>
-        <div class="filters" aria-label="Filter campaigns">
+        <div class="filters" role="group" aria-label="Filter campaigns">
           <button type="button" aria-pressed="true" data-filter="all">All work</button>
           <button type="button" aria-pressed="false" data-filter="food">Food &amp; Drink</button>
           <button type="button" aria-pressed="false" data-filter="games">Gaming</button>
@@ -192,7 +229,7 @@
         </button>
         <p id="filter-status" class="sr-only" aria-live="polite"></p>
       </section>
-      <section id="pack" class="section offer-section" aria-labelledby="pack-title">
+      <section id="pack" tabindex="-1" class="section offer-section" aria-labelledby="pack-title">
         <div class="wrap offer">
           <div class="offer-copy">
             <p class="eyebrow">Fixed-price campaign art</p>
@@ -235,7 +272,7 @@
           </p>
         </div>
         <div class="extras-grid">
-          <article id="landing" class="extra-card" aria-labelledby="landing-title">
+          <article id="landing" tabindex="-1" class="extra-card" aria-labelledby="landing-title">
             <div class="extra-copy">
               <p class="eyebrow">Attention Pack add-on</p>
               <h3 id="landing-title">One-page landing page</h3>
@@ -283,7 +320,7 @@
               </p>
             </div>
           </article>
-          <article id="monthly" class="extra-card" aria-labelledby="monthly-title">
+          <article id="monthly" tabindex="-1" class="extra-card" aria-labelledby="monthly-title">
             <div class="extra-copy">
               <p class="eyebrow">Monthly Asset Pack</p>
               <h3 id="monthly-title">Keep your feed fresh.</h3>
@@ -297,6 +334,21 @@
                 <li>Random themes and styles — not a coordinated set</li>
                 <li>Finished files delivered by email</li>
               </ul>
+            </div>
+            <div class="extra-action">
+              <button type="button" class="button" data-checkout="monthly" hidden disabled>
+                Subscribe for $49/month <span aria-hidden="true">↗</span>
+              </button>
+              <a
+                class="button"
+                data-monthly-contact
+                href="mailto:lwvader@pixelshroomstudio.com?subject=Monthly%20Asset%20Pack%20%28%2449%2Fmonth%29"
+                >Ask about subscribing <span aria-hidden="true">↗</span></a
+              >
+              <p class="status" data-monthly-status role="status">
+                Email the studio to get started.
+              </p>
+              <a class="text-link" data-billing-link hidden>Manage billing</a>
             </div>
             <div class="asset-gallery-heading">
               <h4>10 individual background examples</h4>
@@ -457,21 +509,6 @@
             <p class="example-note">
               Ten independent examples from unrelated visual styles — not a coordinated set.
             </p>
-            <div class="extra-action">
-              <button type="button" class="button" data-checkout="monthly" hidden disabled>
-                Subscribe for $49/month <span aria-hidden="true">↗</span>
-              </button>
-              <a
-                class="button"
-                data-monthly-contact
-                href="mailto:lwvader@pixelshroomstudio.com?subject=Monthly%20Asset%20Pack%20%28%2449%2Fmonth%29"
-                >Ask about subscribing <span aria-hidden="true">↗</span></a
-              >
-              <p class="status" data-monthly-status role="status">
-                Email the studio to get started.
-              </p>
-              <a class="text-link" data-billing-link hidden>Manage billing</a>
-            </div>
           </article>
         </div>
       </section>
@@ -507,7 +544,7 @@
         </ol>
       </section>
 
-      <section id="faq" class="section wrap faq" aria-labelledby="faq-title">
+      <section id="faq" tabindex="-1" class="section wrap faq" aria-labelledby="faq-title">
         <div>
           <p class="eyebrow">FAQ</p>
           <h2 id="faq-title">Good to know.</h2>

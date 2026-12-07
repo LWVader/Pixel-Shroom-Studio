@@ -59,14 +59,26 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap header-row">
+      <div class="wrap header-row header-row--public">
         <a class="wordmark" href="/" aria-label="Pixel Shroom Studio home"
           ><img src="/assets/pixel-shroom-logo-128.webp" width="40" height="40" alt="" /><span
             >PIXEL SHROOM <b>STUDIO</b></span
           ></a
         >
-        <nav aria-label="Main navigation">
-          <a href="/#work">Campaign work</a><a href="/#extras">More services</a>
+        <button
+          type="button"
+          class="site-menu-toggle"
+          aria-expanded="false"
+          aria-controls="main-navigation"
+          hidden
+        >
+          Menu
+        </button>
+        <nav id="main-navigation" class="site-menu" aria-label="Main navigation">
+          <a href="/#work">Portfolio</a>
+          <a href="/#services">Services</a>
+          <a href="/holiday-cards">Holiday cards</a>
+          <a href="/#faq">FAQ</a>
         </nav>
         <a class="button small header-cta" href="#order"
           ><span class="wide-cta">Order the Attention Pack</span
@@ -74,7 +86,7 @@
         >
       </div>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <section class="section offer-section" aria-labelledby="pack-heading">
         <div class="wrap offer">
           <div class="offer-copy attention-pack-intro">

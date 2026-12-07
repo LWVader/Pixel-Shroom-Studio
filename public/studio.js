@@ -1,5 +1,37 @@
 import { industries } from "./industries.js";
 
+const menuToggle = document.querySelector(".site-menu-toggle");
+if (menuToggle) {
+  const menu = document.getElementById(menuToggle.getAttribute("aria-controls"));
+  const compact = matchMedia("(max-width: 850px)");
+  function setMenu(open) {
+    menuToggle.setAttribute("aria-expanded", String(open));
+  }
+  menuToggle.hidden = false;
+  menuToggle.addEventListener("click", () =>
+    setMenu(menuToggle.getAttribute("aria-expanded") === "false"),
+  );
+  menu.closest("header").addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      compact.matches &&
+      menuToggle.getAttribute("aria-expanded") === "true"
+    ) {
+      setMenu(false);
+      menuToggle.focus();
+    }
+  });
+  menu.addEventListener("click", (event) => {
+    if (!compact.matches || !event.target.closest("a")) return;
+    setMenu(false);
+  });
+  compact.addEventListener("change", ({ matches }) => {
+    if (matches && menu.contains(document.activeElement)) menuToggle.focus();
+    if (!matches && document.activeElement === menuToggle) menu.querySelector("a").focus();
+    setMenu(false);
+  });
+}
+
 const cases = {
   orbit: {
     name: "Orbit Roast",
