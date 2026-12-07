@@ -36,7 +36,7 @@ async function login(site, password = testPassword) {
   });
 }
 
-test("homepage uses current artwork URLs and old page links preserve attribution", async (t) => {
+test("homepage uses current artwork URLs and contact links preserve attribution", async (t) => {
   const site = await setup(t);
   const homepage = await site.call("/");
   assert.equal(homepage.status, 200);
@@ -49,9 +49,55 @@ test("homepage uses current artwork URLs and old page links preserve attribution
     assert.equal((await site.call(image)).status, 200);
   }
 
-  const oldPage = await site.call("/contact.html?utm_source=bookmark");
-  assert.equal(oldPage.status, 302);
-  assert.equal(oldPage.headers.get("Location"), `${origin}/?utm_source=bookmark#contact`);
+  const contact = await site.call("/contact?utm_source=bookmark");
+  assert.equal(contact.status, 302);
+  assert.equal(contact.headers.get("Location"), `${origin}/?utm_source=bookmark#contact`);
+});
+
+test("retired storefront pages and assets return Gone with or without query strings", async (t) => {
+  const site = await setup(t);
+  const retiredPages = [
+    "/all-artwork.html",
+    "/contact.html",
+    "/cookies.html",
+    "/faq.html",
+    "/genre.html?genre=abstract",
+    "/how-it-works.html",
+    "/terms.html",
+    "/usage-rights.html",
+    "/verify.html",
+    "/verify.html?serial=LWV-1234567890",
+  ];
+  for (const path of retiredPages) {
+    const response = await site.call(path);
+    assert.equal(response.status, 410, path);
+    assert.equal(response.headers.get("Location"), null);
+    assert.match(response.headers.get("Content-Type"), /text\/html/);
+    assert.match(await response.text(), /Back to the studio/);
+  }
+  const head = await site.call("/contact.html?utm_source=bookmark", { method: "HEAD" });
+  assert.equal(head.status, 410);
+  assert.equal(await head.text(), "");
+
+  for (const path of [
+    "/app.js?v=20261005-stripe-only",
+    "/contact.js?v=20261004",
+    "/storefront.css?v=20261004",
+    "/styles.css?v=5",
+    "/verify.css?v=2",
+    "/verify.js?v=2",
+  ]) {
+    const response = await site.call(path);
+    assert.equal(response.status, 410, path);
+    assert.equal(await response.text(), "");
+  }
+
+  assert.equal((await site.call("/")).status, 200);
+  assert.equal((await site.call("/privacy.html")).status, 200);
+  const sitemap = await site.call("/sitemap.xml");
+  assert.equal(sitemap.status, 200);
+  assert.doesNotMatch(await sitemap.text(), /(?:contact|genre|verify)\.html/);
+  assert.equal((await site.call("/unknown-page.html")).status, 404);
 });
 
 test("legacy gallery artwork URLs serve the same protected files as the new URLs", async (t) => {
