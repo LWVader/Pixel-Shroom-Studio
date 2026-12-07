@@ -1303,6 +1303,13 @@ dialog::backdrop {
   margin: 1.1rem 0 0;
   list-style: none;
 }
+.service-examples-compact {
+  max-width: 34rem;
+}
+.service-example h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
 .service-use-grid li,
 .service-example {
   background: var(--surface);
