@@ -101,7 +101,7 @@ test("studio sells exactly one USD 2.95 card and fulfills only verified payments
     theme: "aurora-village",
     greeting: "Merry Christmas!",
     recipient: "Alex",
-    sender: "Loren",
+    sender: "Morgan",
   }))
     data.set(name, value);
   const photo = new Uint8Array(1100000);
@@ -190,7 +190,7 @@ test("studio sells exactly one USD 2.95 card and fulfills only verified payments
 
   const shared = await (await request(first.path)).text();
   assert.match(shared, /To: Alex/);
-  assert.match(shared, /From: Loren/);
+  assert.match(shared, /From: Morgan/);
   assert.match(shared, /Merry Christmas!/);
   assert.doesNotMatch(shared, /class="corner bottom"/);
   const image = await request(first.path + "/photo");
@@ -387,7 +387,7 @@ test("New Year is selectable and its saved card renders the celebration with the
       .prepare(
         "INSERT INTO holiday_cards(draft_id,card_token,recipient,sender,greeting,theme,expires_at) VALUES(?,?,?,?,?,?,?)",
       )
-      .run(token, token, "Avery", "Loren", "Here’s to 2027!", theme, Date.now() + 60_000);
+      .run(token, token, "Avery", "Morgan", "Here’s to 2027!", theme, Date.now() + 60_000);
     const response = await request(root + "/card/" + token);
     assert.equal(response.status, 200);
     const html = await response.text();
