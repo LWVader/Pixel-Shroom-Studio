@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "npm run test:api && npm run test:e2e",
-    "test:api": "node --experimental-strip-types --test tests/worker.test.mjs tests/design-layers.test.mjs",
+    "test:api": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test",
     "test:install-browsers": "playwright install chromium",
     "wrangler": "npx --yes wrangler@4.147.0",
@@ -16,12 +16,15 @@
     "db:create": "npm run wrangler -- d1 create pixel-shroom-campaigns --update-config=false",
     "db:migrate": "npm run wrangler -- d1 migrations apply CAMPAIGN_DB --remote",
     "deploy": "npm run db:migrate && npm run wrangler -- deploy",
-    "build:ad-studio": "node tools/build-ad-studio.mjs"
+    "build:ad-studio": "node tools/build-ad-studio.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@fontsource/noto-emoji": "^5.3.2",
     "@playwright/test": "1.63.0",
     "esbuild": "^0.28.2",
-    "mp4-muxer": "^5.2.2"
+    "mp4-muxer": "^5.2.2",
+    "prettier": "3.10.2"
   }
 }

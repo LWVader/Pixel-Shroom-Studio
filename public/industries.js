@@ -30,5 +30,5 @@ export const industries = Object.freeze({
   transport: "Transportation & Logistics",
   waste: "Waste & Environmental Services",
   wholesale: "Wholesale & Distribution",
-  other: "Other"
+  other: "Other",
 });

@@ -1,4 +1,4 @@
-import {campaignApi, wireCheckout} from "./studio.js";
+import { campaignApi, wireCheckout } from "./studio.js";
 
 const title = document.querySelector("#brief-title");
 const status = document.querySelector("#brief-status");
@@ -13,32 +13,38 @@ function showThanks(order) {
   form.hidden = true;
   if (order.offer === "monthly") {
     title.textContent = "Subscription confirmed.";
-    status.textContent = "Your Monthly Asset Pack is confirmed! No creative brief is needed. Each month, your ZIP of 10 fresh, randomly themed backgrounds will be sent to the email address you used at checkout.";
+    status.textContent =
+      "Your Monthly Asset Pack is confirmed! No creative brief is needed. Each month, your ZIP of 10 fresh, randomly themed backgrounds will be sent to the email address you used at checkout.";
     return;
   }
   title.textContent = "Brief received.";
-  status.textContent = "Your Attention Pack brief is in. I’ll send the finished ZIP from weirichloren@gmail.com to the email address you used at checkout.";
+  status.textContent =
+    "Your Attention Pack brief is in. I’ll send the finished ZIP from weirichloren@gmail.com to the email address you used at checkout.";
   if (order.canAddLanding) {
     const panel = document.querySelector("#addon-panel");
     const confirm = panel.querySelector("#addon-confirm");
     const button = panel.querySelector("[data-checkout]");
     panel.hidden = false;
-    confirm.addEventListener("change", () => { button.disabled = !confirm.checked; });
-    wireCheckout(button, panel.querySelector("#addon-status"), {parentSession: sessionId});
+    confirm.addEventListener("change", () => {
+      button.disabled = !confirm.checked;
+    });
+    wireCheckout(button, panel.querySelector("#addon-status"), { parentSession: sessionId });
   }
 }
 
 async function verifyOrder() {
   if (!sessionId) {
     title.textContent = "Find your order.";
-    status.textContent = "Open the page Stripe returned you to after payment, or email the studio with your receipt number.";
+    status.textContent =
+      "Open the page Stripe returned you to after payment, or email the studio with your receipt number.";
     return;
   }
   try {
-    const order = await campaignApi("order", {sessionId});
+    const order = await campaignApi("order", { sessionId });
     if (order.offer === "landing") {
       title.textContent = "Landing page added.";
-      status.textContent = "Your payment is confirmed. We’ll follow up by email using the details from your original campaign brief.";
+      status.textContent =
+        "Your payment is confirmed. We’ll follow up by email using the details from your original campaign brief.";
     } else if (order.submitted) {
       showThanks(order);
     } else {
@@ -61,7 +67,7 @@ form.addEventListener("submit", async (event) => {
   const brief = Object.fromEntries(new FormData(form));
   if (surprise.checked) brief.colors = "Surprise me";
   try {
-    showThanks(await campaignApi("brief", {sessionId, brief}));
+    showThanks(await campaignApi("brief", { sessionId, brief }));
   } catch (error) {
     formStatus.textContent = error.message;
     submit.disabled = false;

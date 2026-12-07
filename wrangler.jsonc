@@ -10,14 +10,14 @@
     "binding": "ASSETS",
     "run_worker_first": true,
     "html_handling": "none",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
   },
   "d1_databases": [
     {
       "binding": "CAMPAIGN_DB",
       "database_name": "pixel-shroom-campaigns",
-      "migrations_dir": "migrations/campaign"
-    }
+      "migrations_dir": "migrations/campaign",
+    },
   ],
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {
@@ -27,6 +27,6 @@
     "CAMPAIGN_BILLING_PORTAL_URL": "https://billing.stripe.com/p/login/4gMdRbfDK8FlgvW9pK5os00",
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUDIENCE": "",
-    "ACCESS_ADMIN_EMAIL": ""
-  }
+    "ACCESS_ADMIN_EMAIL": "",
+  },
 }

@@ -17,6 +17,7 @@ The left sidebar contains a **Background** panel, modeled on Canvix's page-level
 ## AI tools
 
 The new admin-only Worker route exposes these operations:
+
 - Magic Write, translation, campaign/speaker notes
 - AI design generator and design assistant (editable text/shape layout proposals)
 - AI brand palette
@@ -36,13 +37,13 @@ npx.cmd wrangler secret put AD_STUDIO_AI_KEY
 
 In Worker Settings → Variables and Secrets, configure these variables using model IDs supported by your provider/account:
 
-| Name | Purpose |
-| --- | --- |
-| AD_STUDIO_AI_TEXT_MODEL | Text, design generation and palette tools |
-| AD_STUDIO_AI_VISION_MODEL | Image analysis, alt text, Magic Layers |
-| AD_STUDIO_AI_IMAGE_MODEL | Image generation/editing and background removal |
-| AD_STUDIO_AI_VIDEO_MODEL | Optional asynchronous video jobs |
-| AD_STUDIO_AI_BASE_URL | Optional OpenAI-compatible HTTPS base URL; defaults to https://api.openai.com/v1 |
+| Name                      | Purpose                                                                          |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| AD_STUDIO_AI_TEXT_MODEL   | Text, design generation and palette tools                                        |
+| AD_STUDIO_AI_VISION_MODEL | Image analysis, alt text, Magic Layers                                           |
+| AD_STUDIO_AI_IMAGE_MODEL  | Image generation/editing and background removal                                  |
+| AD_STUDIO_AI_VIDEO_MODEL  | Optional asynchronous video jobs                                                 |
+| AD_STUDIO_AI_BASE_URL     | Optional OpenAI-compatible HTTPS base URL; defaults to https://api.openai.com/v1 |
 
 The Worker also accepts existing OPENAI_API_KEY or ZAI_API_KEY and compatible ZAI_BASE_URL/model variables. No key is required for templates or other non-AI editing. AI operations stay disabled until the relevant model and key are configured. Requests use the OpenAI-compatible chat completions, image generation/edit, and optional video APIs; providers must support those endpoints and return the documented result formats. Credentials never appear in browser responses. Prompts and explicitly selected artwork are submitted to the provider, which may charge for usage.
 

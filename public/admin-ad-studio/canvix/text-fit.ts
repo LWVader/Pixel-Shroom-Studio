@@ -16,47 +16,55 @@
 // ─────────────────────────────────────────────────────────────
 
 export interface TextFitStyle {
-  text: string
-  fontFamily: string
-  bold: boolean
-  italic: boolean
-  letterSpacing: number
-  lineHeight: number
+  text: string;
+  fontFamily: string;
+  bold: boolean;
+  italic: boolean;
+  letterSpacing: number;
+  lineHeight: number;
   /** authored size — the upper bound of the search */
-  fontSize: number
+  fontSize: number;
 }
 
 export interface TextFitBox {
-  width: number
-  height: number
+  width: number;
+  height: number;
 }
 
-export type MeasureFn = (text: string, style: Omit<TextFitStyle, 'lineHeight' | 'fontSize'> & { fontSize: number }) => number
-type MeasureHeightFn = (lines: string[], style: TextFitStyle) => number
+export type MeasureFn = (
+  text: string,
+  style: Omit<TextFitStyle, "lineHeight" | "fontSize"> & { fontSize: number },
+) => number;
+type MeasureHeightFn = (lines: string[], style: TextFitStyle) => number;
 
 /** Wrap `text` into lines that fit `maxWidth` (greedy, word-wrap). */
-export function wrapLines(text: string, maxWidth: number, style: TextFitStyle, measure: MeasureFn): string[] {
-  const paragraphs = text.split('\n')
-  const out: string[] = []
+export function wrapLines(
+  text: string,
+  maxWidth: number,
+  style: TextFitStyle,
+  measure: MeasureFn,
+): string[] {
+  const paragraphs = text.split("\n");
+  const out: string[] = [];
   for (const para of paragraphs) {
-    if (para === '') {
-      out.push('')
-      continue
+    if (para === "") {
+      out.push("");
+      continue;
     }
-    const words = para.split(/(\s+)/).filter((w) => w !== '')
-    let line = ''
+    const words = para.split(/(\s+)/).filter((w) => w !== "");
+    let line = "";
     for (const word of words) {
-      const candidate = line + word
-      if (line !== '' && measure(candidate.trimEnd(), style) > maxWidth && !/^\s+$/.test(word)) {
-        out.push(line.trimEnd())
-        line = word.trimStart()
+      const candidate = line + word;
+      if (line !== "" && measure(candidate.trimEnd(), style) > maxWidth && !/^\s+$/.test(word)) {
+        out.push(line.trimEnd());
+        line = word.trimStart();
       } else {
-        line = candidate
+        line = candidate;
       }
     }
-    if (line !== '') out.push(line.trimEnd())
+    if (line !== "") out.push(line.trimEnd());
   }
-  return out
+  return out;
 }
 
 /**
@@ -64,35 +72,46 @@ export function wrapLines(text: string, maxWidth: number, style: TextFitStyle, m
  * Returns the authored size unchanged when it already fits (or when
  * any input is degenerate) — the common fast path.
  */
-export function fitFontSize(style: TextFitStyle, box: TextFitBox, measure: MeasureFn, measureHeight?: MeasureHeightFn): number {
-  const authored = style.fontSize
-  if (!Number.isFinite(box.width) || !Number.isFinite(box.height) || box.width < 4 || box.height < 4) return authored
-  if (!style.text) return authored
+export function fitFontSize(
+  style: TextFitStyle,
+  box: TextFitBox,
+  measure: MeasureFn,
+  measureHeight?: MeasureHeightFn,
+): number {
+  const authored = style.fontSize;
+  if (
+    !Number.isFinite(box.width) ||
+    !Number.isFinite(box.height) ||
+    box.width < 4 ||
+    box.height < 4
+  )
+    return authored;
+  if (!style.text) return authored;
 
   const fits = (size: number): boolean => {
-    const s = { ...style, fontSize: size }
-    const lines = wrapLines(style.text, box.width, s, measure)
-    if (lines.length === 0) return true
-    const blockH = lines.length * size * style.lineHeight
-    if (blockH > box.height + 0.5) return false
-    if (measureHeight && measureHeight(lines, s) > box.height) return false
+    const s = { ...style, fontSize: size };
+    const lines = wrapLines(style.text, box.width, s, measure);
+    if (lines.length === 0) return true;
+    const blockH = lines.length * size * style.lineHeight;
+    if (blockH > box.height + 0.5) return false;
+    if (measureHeight && measureHeight(lines, s) > box.height) return false;
     // a single unbreakable token wider than the box still overflows
     for (const line of lines) {
-      if (line !== '' && measure(line, s) > box.width + 0.5) return false
+      if (line !== "" && measure(line, s) > box.width + 0.5) return false;
     }
-    return true
-  }
+    return true;
+  };
 
-  if (fits(authored)) return authored
+  if (fits(authored)) return authored;
 
-  const minimum = Math.min(6, authored)
-  let lo = minimum
-  let hi = authored
+  const minimum = Math.min(6, authored);
+  let lo = minimum;
+  let hi = authored;
   // 20 iterations converge well below a 0.05 px delta for any sane size
   for (let i = 0; i < 20 && hi - lo > 0.1; i++) {
-    const mid = (lo + hi) / 2
-    if (fits(mid)) lo = mid
-    else hi = mid
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
   }
-  return Math.max(minimum, Math.floor(lo * 10) / 10)
+  return Math.max(minimum, Math.floor(lo * 10) / 10);
 }

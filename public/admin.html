@@ -1,131 +1,220 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="referrer" content="no-referrer">
-  <title>Campaign Admin · Pixel Shroom Studio</title>
-  <link rel="icon" href="/assets/pixel-shroom-logo-128.webp">
-  <link rel="stylesheet" href="/studio.css">
-  <link rel="stylesheet" href="/campaign-admin.css">
-  <script type="module" src="/campaign-admin.js?v=studio-campaign-sync-20261202"></script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-row">
-      <a class="wordmark" href="/" aria-label="Pixel Shroom Studio home"><img src="/assets/pixel-shroom-logo-128.webp" width="40" height="40" alt=""><span>PIXEL SHROOM <b>STUDIO</b></span></a>
-      <button class="secondary" id="sign-out" type="button" hidden>Sign out</button>
-    </div>
-  </header>
-  <main class="wrap admin-main" id="main">
-    <div class="admin-heading"><div><p class="eyebrow">Studio admin</p><h1>Campaign orders</h1></div><div class="admin-actions" id="admin-actions" hidden>
-      <a class="secondary" href="#campaign-publisher">Publish campaigns</a>
-      <button type="button" id="refresh" class="secondary">Refresh orders</button>
-      <a class="secondary" href="/admin/holiday-cards">Send complimentary holiday card</a>
-      <a class="button" id="ad-studio-view" href="/admin-ad-studio/">Open AD Studio</a>
-    </div></div>
-    <p id="access-status" class="status" role="status">Checking sign-in…</p>
-    <noscript><p>Enable JavaScript to sign in and manage campaign orders.</p></noscript>
-    <form class="admin-panel brief-form" id="admin-login">
-      <h2>Administrator sign-in</h2>
-      <label>Administrator password <input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="button" type="submit" disabled>Sign in</button>
-    </form>
-    <section class="admin-panel" id="stripe-panel" aria-labelledby="stripe-title" hidden>
-      <div class="orders-top">
-        <h2 id="stripe-title">Stripe connection</h2>
-        <button class="secondary" id="check-stripe" type="button">Check Stripe connection</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Campaign Admin · Pixel Shroom Studio</title>
+    <link rel="icon" href="/assets/pixel-shroom-logo-128.webp" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/campaign-admin.css" />
+    <script type="module" src="/campaign-admin.js?v=studio-campaign-sync-20261202"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="wordmark" href="/" aria-label="Pixel Shroom Studio home"
+          ><img src="/assets/pixel-shroom-logo-128.webp" width="40" height="40" alt="" /><span
+            >PIXEL SHROOM <b>STUDIO</b></span
+          ></a
+        >
+        <button class="secondary" id="sign-out" type="button" hidden>Sign out</button>
       </div>
-      <p id="stripe-status" class="status" role="status">Check which Stripe mode the Worker is using.</p>
-    </section>
-    <section class="admin-panel" id="monthly-delivery-panel" aria-labelledby="monthly-delivery-title" hidden>
-      <div class="orders-top"><div><p class="eyebrow">Automated subscription fulfillment</p><h2 id="monthly-delivery-title">Monthly Asset Pack delivery</h2></div><button type="button" class="secondary" id="refresh-monthly">Refresh delivery status</button></div>
-      <p class="status" id="monthly-configuration" role="status">Checking connection…</p>
-      <p>Upload one ZIP containing exactly 10 independent JPG, PNG or WebP images for each month. Windows ZIPs with folders and ordinary filenames are supported. The month uses UTC billing period start. Once published, the ZIP is immutable and the same pack is sent to paid subscribers for that month.</p>
-      <form class="brief-form" id="monthly-upload-form">
-        <label>Pack month <input name="month" type="month" required></label>
-        <label>Monthly ZIP (up to 25 MiB) <input name="zip" type="file" accept=".zip,application/zip" required></label>
-        <p class="status" id="monthly-file-selection">Choose a Windows ZIP with 10 images.</p>
-        <div class="admin-actions">
-          <button type="submit" class="button" disabled>Publish monthly ZIP</button>
-          <button type="button" class="secondary" id="register-monthly-zip" disabled>Register existing ZIP</button>
+    </header>
+    <main class="wrap admin-main" id="main">
+      <div class="admin-heading">
+        <div>
+          <p class="eyebrow">Studio admin</p>
+          <h1>Campaign orders</h1>
         </div>
-        <p class="status" id="monthly-recovery-help" role="status">Checking for an unregistered ZIP for the selected month…</p>
+        <div class="admin-actions" id="admin-actions" hidden>
+          <a class="secondary" href="#campaign-publisher">Publish campaigns</a>
+          <button type="button" id="refresh" class="secondary">Refresh orders</button>
+          <a class="secondary" href="/admin/holiday-cards">Send complimentary holiday card</a>
+          <a class="button" id="ad-studio-view" href="/admin-ad-studio/">Open AD Studio</a>
+        </div>
+      </div>
+      <p id="access-status" class="status" role="status">Checking sign-in…</p>
+      <noscript><p>Enable JavaScript to sign in and manage campaign orders.</p></noscript>
+      <form class="admin-panel brief-form" id="admin-login">
+        <h2>Administrator sign-in</h2>
+        <label
+          >Administrator password
+          <input type="password" name="password" autocomplete="current-password" required
+        /></label>
+        <button class="button" type="submit" disabled>Sign in</button>
       </form>
-      <p class="status" id="monthly-upload-status" role="status"></p>
-      <h3>Supabase files</h3><p class="status" id="monthly-inventory-status">Checking the private monthly-asset-packs bucket…</p>
-      <ul class="order-list" id="monthly-storage-files"></ul>
-      <h3>Published packs</h3><ul class="order-list" id="monthly-packs"></ul>
-      <h3>Recent automatic deliveries</h3><p class="status" id="monthly-counts"></p>
-      <ul class="order-list" id="monthly-deliveries"></ul>
-      <p class="muted">A paid invoice waits if its ZIP is missing. The queue runs every five minutes. “Sent” means the email provider accepted the message; check Resend for delivery or bounce details. Review uncertain sends before resending manually.</p>
-    </section>
-    <section id="workflow-overview" class="admin-panel" aria-labelledby="workflow-title" hidden>
-      <div class="orders-top"><h2 id="workflow-title">Campaign workflow</h2><span id="workflow-total"></span></div>
-      <div id="workflow-bar" class="workflow-bar" aria-hidden="true"></div>
-      <div id="workflow-counts" class="workflow-counts"></div>
-      <h3 class="activity-heading">Recent order activity</h3>
-      <ul id="workflow-activity" class="workflow-activity"></ul>
-    </section>
-    <section class="admin-panel orders" id="orders" aria-labelledby="orders-title" hidden>
-      <div class="orders-top"><h2 id="orders-title">Orders &amp; briefs</h2><label>Find in loaded orders <input id="order-search" type="search" placeholder="Business, email or industry"></label></div>
-      <p class="status" id="order-status" role="status"></p>
-      <ul id="order-list" class="order-list"></ul>
-      <button class="secondary" type="button" id="more-orders" hidden>Load more orders</button>
-    </section>
-    <section class="admin-panel" id="campaign-publisher" aria-labelledby="publisher-title" hidden>
-      <div class="orders-top"><div><p class="eyebrow">Public portfolio</p><h2 id="publisher-title">Campaign publisher</h2></div>
-        <div class="publisher-actions"><button class="secondary" type="button" id="protect-existing-previews" hidden>Protect existing previews</button><button class="secondary" type="button" id="new-campaign">New campaign</button></div></div>
-      <p id="publisher-status" class="status" role="status"></p>
-      <ul class="order-list" id="publisher-list"></ul>
-      <button class="secondary" type="button" id="more-campaigns" hidden>Load more campaigns</button>
-      <form class="brief-form portfolio-form" id="portfolio-form" hidden>
-        <div class="publisher-fields">
-          <label>Campaign name<input name="name" maxlength="100" required></label>
-          <label>Industry<select name="sector" required><option value="" disabled selected>Choose an industry</option></select></label>
-          <label>Tagline<input name="tagline" maxlength="160" required></label>
-          <label>Palette <input name="palette" placeholder="#D9FF55, #21192B" maxlength="60"></label>
-          <label>Campaign brief<textarea name="brief" maxlength="600" required></textarea></label>
-          <label>Why this creative works<textarea name="value" maxlength="800" required></textarea></label>
-          <label>Artwork<input name="image" type="file" accept="image/jpeg,image/png,image/webp"></label>
-          <label>Artwork description<input name="alt" maxlength="160" required></label>
+      <section class="admin-panel" id="stripe-panel" aria-labelledby="stripe-title" hidden>
+        <div class="orders-top">
+          <h2 id="stripe-title">Stripe connection</h2>
+          <button class="secondary" id="check-stripe" type="button">Check Stripe connection</button>
         </div>
-        <p class="muted">Public artwork uses an Example watermark. Clean artwork stays in Campaign Admin and AD Studio.</p>
-        <img id="publisher-image" alt="" hidden>
-        <div class="admin-actions">
-          <button class="secondary" type="submit" value="draft">Save as draft</button>
-          <button class="button" type="submit" value="live">Publish to site</button>
-          <button class="secondary" id="cancel-campaign" type="button">Cancel</button>
-        </div>
-        <p id="publisher-form-status" class="status" role="status"></p>
-      </form>
-    </section>
-    <dialog id="order-detail" aria-labelledby="detail-title">
-      <div class="detail-inner">
-        <button type="button" id="close-order" class="close" aria-label="Close order">×</button>
-        <p class="eyebrow" id="detail-offer"></p>
-        <h2 id="detail-title"></h2>
-        <dl id="brief-details" class="brief-details"></dl>
-        <form class="admin-actions stage-form" id="stage-form">
-          <label>Production stage <select id="production-stage">
-            <option value="new">New order</option><option value="production">In production</option>
-            <option value="ready">Ready to email</option><option value="delivered" disabled>Delivered</option>
-          </select></label><button type="submit" class="secondary">Update stage</button>
-        </form>
-        <section class="order-files" aria-labelledby="delivery-title">
-          <h3 id="delivery-title">Email delivery</h3>
-          <p id="delivery-help" class="status"></p>
-          <p id="delivery-state" class="status"></p>
-          <div class="admin-actions delivery-actions">
-            <a class="button" id="compose-email" target="_blank" rel="noopener noreferrer">Compose in Gmail</a>
-            <button type="button" id="mark-email-sent" class="secondary">Mark email sent</button>
+        <p id="stripe-status" class="status" role="status">
+          Check which Stripe mode the Worker is using.
+        </p>
+      </section>
+      <section
+        class="admin-panel"
+        id="monthly-delivery-panel"
+        aria-labelledby="monthly-delivery-title"
+        hidden
+      >
+        <div class="orders-top">
+          <div>
+            <p class="eyebrow">Automated subscription fulfillment</p>
+            <h2 id="monthly-delivery-title">Monthly Asset Pack delivery</h2>
           </div>
-        </section>
-        <p class="status" id="detail-status" role="status"></p>
-      </div>
-    </dialog>
-  </main>
-</body>
+          <button type="button" class="secondary" id="refresh-monthly">
+            Refresh delivery status
+          </button>
+        </div>
+        <p class="status" id="monthly-configuration" role="status">Checking connection…</p>
+        <p>
+          Upload one ZIP containing exactly 10 independent JPG, PNG or WebP images for each month.
+          Windows ZIPs with folders and ordinary filenames are supported. The month uses UTC billing
+          period start. Once published, the ZIP is immutable and the same pack is sent to paid
+          subscribers for that month.
+        </p>
+        <form class="brief-form" id="monthly-upload-form">
+          <label>Pack month <input name="month" type="month" required /></label>
+          <label
+            >Monthly ZIP (up to 25 MiB)
+            <input name="zip" type="file" accept=".zip,application/zip" required
+          /></label>
+          <p class="status" id="monthly-file-selection">Choose a Windows ZIP with 10 images.</p>
+          <div class="admin-actions">
+            <button type="submit" class="button" disabled>Publish monthly ZIP</button>
+            <button type="button" class="secondary" id="register-monthly-zip" disabled>
+              Register existing ZIP
+            </button>
+          </div>
+          <p class="status" id="monthly-recovery-help" role="status">
+            Checking for an unregistered ZIP for the selected month…
+          </p>
+        </form>
+        <p class="status" id="monthly-upload-status" role="status"></p>
+        <h3>Supabase files</h3>
+        <p class="status" id="monthly-inventory-status">
+          Checking the private monthly-asset-packs bucket…
+        </p>
+        <ul class="order-list" id="monthly-storage-files"></ul>
+        <h3>Published packs</h3>
+        <ul class="order-list" id="monthly-packs"></ul>
+        <h3>Recent automatic deliveries</h3>
+        <p class="status" id="monthly-counts"></p>
+        <ul class="order-list" id="monthly-deliveries"></ul>
+        <p class="muted">
+          A paid invoice waits if its ZIP is missing. The queue runs every five minutes. “Sent”
+          means the email provider accepted the message; check Resend for delivery or bounce
+          details. Review uncertain sends before resending manually.
+        </p>
+      </section>
+      <section id="workflow-overview" class="admin-panel" aria-labelledby="workflow-title" hidden>
+        <div class="orders-top">
+          <h2 id="workflow-title">Campaign workflow</h2>
+          <span id="workflow-total"></span>
+        </div>
+        <div id="workflow-bar" class="workflow-bar" aria-hidden="true"></div>
+        <div id="workflow-counts" class="workflow-counts"></div>
+        <h3 class="activity-heading">Recent order activity</h3>
+        <ul id="workflow-activity" class="workflow-activity"></ul>
+      </section>
+      <section class="admin-panel orders" id="orders" aria-labelledby="orders-title" hidden>
+        <div class="orders-top">
+          <h2 id="orders-title">Orders &amp; briefs</h2>
+          <label
+            >Find in loaded orders
+            <input id="order-search" type="search" placeholder="Business, email or industry"
+          /></label>
+        </div>
+        <p class="status" id="order-status" role="status"></p>
+        <ul id="order-list" class="order-list"></ul>
+        <button class="secondary" type="button" id="more-orders" hidden>Load more orders</button>
+      </section>
+      <section class="admin-panel" id="campaign-publisher" aria-labelledby="publisher-title" hidden>
+        <div class="orders-top">
+          <div>
+            <p class="eyebrow">Public portfolio</p>
+            <h2 id="publisher-title">Campaign publisher</h2>
+          </div>
+          <div class="publisher-actions">
+            <button class="secondary" type="button" id="protect-existing-previews" hidden>
+              Protect existing previews</button
+            ><button class="secondary" type="button" id="new-campaign">New campaign</button>
+          </div>
+        </div>
+        <p id="publisher-status" class="status" role="status"></p>
+        <ul class="order-list" id="publisher-list"></ul>
+        <button class="secondary" type="button" id="more-campaigns" hidden>
+          Load more campaigns
+        </button>
+        <form class="brief-form portfolio-form" id="portfolio-form" hidden>
+          <div class="publisher-fields">
+            <label>Campaign name<input name="name" maxlength="100" required /></label>
+            <label
+              >Industry<select name="sector" required>
+                <option value="" disabled selected>Choose an industry</option>
+              </select></label
+            >
+            <label>Tagline<input name="tagline" maxlength="160" required /></label>
+            <label
+              >Palette <input name="palette" placeholder="#D9FF55, #21192B" maxlength="60"
+            /></label>
+            <label>Campaign brief<textarea name="brief" maxlength="600" required></textarea></label>
+            <label
+              >Why this creative works<textarea name="value" maxlength="800" required></textarea>
+            </label>
+            <label
+              >Artwork<input name="image" type="file" accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <label>Artwork description<input name="alt" maxlength="160" required /></label>
+          </div>
+          <p class="muted">
+            Public artwork uses an Example watermark. Clean artwork stays in Campaign Admin and AD
+            Studio.
+          </p>
+          <img id="publisher-image" alt="" hidden />
+          <div class="admin-actions">
+            <button class="secondary" type="submit" value="draft">Save as draft</button>
+            <button class="button" type="submit" value="live">Publish to site</button>
+            <button class="secondary" id="cancel-campaign" type="button">Cancel</button>
+          </div>
+          <p id="publisher-form-status" class="status" role="status"></p>
+        </form>
+      </section>
+      <dialog id="order-detail" aria-labelledby="detail-title">
+        <div class="detail-inner">
+          <button type="button" id="close-order" class="close" aria-label="Close order">×</button>
+          <p class="eyebrow" id="detail-offer"></p>
+          <h2 id="detail-title"></h2>
+          <dl id="brief-details" class="brief-details"></dl>
+          <form class="admin-actions stage-form" id="stage-form">
+            <label
+              >Production stage
+              <select id="production-stage">
+                <option value="new">New order</option>
+                <option value="production">In production</option>
+                <option value="ready">Ready to email</option>
+                <option value="delivered" disabled>Delivered</option>
+              </select></label
+            ><button type="submit" class="secondary">Update stage</button>
+          </form>
+          <section class="order-files" aria-labelledby="delivery-title">
+            <h3 id="delivery-title">Email delivery</h3>
+            <p id="delivery-help" class="status"></p>
+            <p id="delivery-state" class="status"></p>
+            <div class="admin-actions delivery-actions">
+              <a class="button" id="compose-email" target="_blank" rel="noopener noreferrer"
+                >Compose in Gmail</a
+              >
+              <button type="button" id="mark-email-sent" class="secondary">Mark email sent</button>
+            </div>
+          </section>
+          <p class="status" id="detail-status" role="status"></p>
+        </div>
+      </dialog>
+    </main>
+  </body>
 </html>
