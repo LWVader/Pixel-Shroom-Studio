@@ -79,6 +79,7 @@ const cases = {
   },
   static: {
     name: "Static Bloom",
+    sector: "music",
     image: "static-bloom",
     alt: "A jellyfish made from chrome headphones floats above violet rooftops.",
     brief: "An electronic artist needs a visual hook for a nocturnal synth EP.",
@@ -156,7 +157,9 @@ function filterCards(selected) {
   for (const button of filterButtons)
     button.setAttribute("aria-pressed", String(button === selected));
   document.querySelector("#work").dataset.industry = sector;
-  document.getElementById("food-filter-service").hidden = sector !== "food";
+  for (const service of document.querySelectorAll("[data-filter-service]")) {
+    service.hidden = service.dataset.filterService !== sector;
+  }
   let count = 0;
   for (const card of cards) {
     card.hidden = sector !== "all" && sector !== card.dataset.sector;
@@ -197,7 +200,9 @@ function openCase(study) {
   mainImage.alt = study.alt;
   mainImage.classList.toggle("uploaded-art", Boolean(study.imageUrl));
   mainImage.src = study.imageUrl || `/assets/campaign-examples/${study.image}.webp`;
-  dialog.querySelector("#case-food-service").hidden = study.sector !== "food";
+  for (const service of dialog.querySelectorAll("[data-case-service]")) {
+    service.hidden = service.dataset.caseService !== study.sector;
+  }
   shareLink.hidden = !study.sharePath;
   if (study.sharePath) shareLink.href = study.sharePath;
   else shareLink.removeAttribute("href");
