@@ -41,8 +41,12 @@ test("portfolio filter and keyboard dismissal", async ({ page }) => {
 
 test("homepage shows both service offers and independent fictional examples", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "One-page landing page" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Keep your feed fresh." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Custom One-Page Product Launch Website/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Monthly Social Media Asset Pack/ }),
+  ).toBeVisible();
   await expect(page.locator("#pack .price")).toContainText("$79");
   await expect(page.locator("#landing .price")).toContainText("$199");
   await expect(page.locator("#monthly .price")).toContainText("$49");

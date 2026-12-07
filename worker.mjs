@@ -48,6 +48,12 @@ const retargeted = new Map([
   ["/work", "/#work"],
   ["/contact", "/#contact"],
 ]);
+const servicePages = new Set([
+  "/services/game-launch-key-art",
+  "/services/food-beverage-campaign-visuals",
+  "/services/music-creator-launch-visuals",
+  "/services/product-launch-landing-page",
+]);
 // The former artwork storefront used query strings for genres, serials, and asset versions.
 const retiredStorefrontPaths = new Set([
   "/all-artwork.html",
@@ -614,6 +620,14 @@ export default {
       const destination = new URL(target, url.origin);
       destination.search = url.search;
       return Response.redirect(destination, 302);
+    }
+    const servicePath = url.pathname.replace(/(?:\.html|\/)$/, "");
+    if (servicePages.has(servicePath)) {
+      if (url.pathname !== servicePath) {
+        url.pathname = servicePath;
+        return Response.redirect(url, 308);
+      }
+      url.pathname += ".html";
     }
     const preview = resolveLegacyArtworkPath(url.pathname);
     if (preview) url.pathname = preview;

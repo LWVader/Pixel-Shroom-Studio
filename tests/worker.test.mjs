@@ -100,6 +100,69 @@ test("retired storefront pages and assets return Gone with or without query stri
   assert.equal((await site.call("/unknown-page.html")).status, 404);
 });
 
+test("homepage links all canonical service pages and publishes accurate offer and FAQ metadata", async (t) => {
+  const site = await setup(t);
+  const canonicalOrigin = "https://www.pixelshroomstudio.com";
+  const homepage = await (await site.call("/")).text();
+  const sitemap = await (await site.call("/sitemap.xml")).text();
+  const servicePaths = [
+    "/services/game-launch-key-art",
+    "/services/food-beverage-campaign-visuals",
+    "/services/music-creator-launch-visuals",
+    "/services/product-launch-landing-page",
+  ];
+  for (const path of servicePaths) {
+    for (const section of ["header", "footer"]) {
+      assert.ok(
+        homepage
+          .match(new RegExp(String.raw`<${section}\b[^>]*>[\s\S]*?<\/${section}>`))?.[0]
+          .includes(`href="${path}"`),
+      );
+    }
+    assert.ok(sitemap.includes(`<loc>${canonicalOrigin}${path}</loc>`));
+    const response = await site.call(path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("Content-Type"), /text\/html/);
+    const markup = await response.text();
+    assert.equal(
+      markup.match(/<link\s+rel="canonical"\s+href="([^"]+)"/)?.[1],
+      `${canonicalOrigin}${path}`,
+    );
+    assert.equal((markup.match(/<h1>/g) || []).length, 1);
+    assert.doesNotMatch(markup, /noindex/i);
+    for (const alias of [path + "/", path + ".html"]) {
+      const redirect = await site.call(alias + "?utm_source=example");
+      assert.equal(redirect.status, 308);
+      assert.equal(redirect.headers.get("Location"), `${origin}${path}?utm_source=example`);
+    }
+  }
+  assert.equal((await site.call("/services/unknown")).status, 404);
+  const schema = JSON.parse(
+    homepage.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1],
+  );
+  const studio = schema["@graph"].find((item) => item["@type"] === "Organization");
+  const offers = studio.hasOfferCatalog.itemListElement;
+  assert.deepEqual(
+    offers.map(({ price, priceCurrency, areaServed }) => [price, priceCurrency, areaServed]),
+    [
+      ["79.00", "USD", "US"],
+      ["199.00", "USD", "US"],
+      ["49.00", "USD", "US"],
+    ],
+  );
+  assert.equal(offers[2].priceSpecification.unitCode, "MON");
+  const faq = schema["@graph"].find((item) => item["@type"] === "FAQPage");
+  const shownQuestions = [
+    ...homepage.matchAll(/<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g),
+  ].map(([, question, answer]) =>
+    [question, answer].map((text) => text.replace(/\s+/g, " ").trim()),
+  );
+  assert.deepEqual(
+    faq.mainEntity.map(({ name, acceptedAnswer }) => [name, acceptedAnswer.text]),
+    shownQuestions,
+  );
+});
+
 test("legacy gallery artwork URLs serve the same protected files as the new URLs", async (t) => {
   const site = await setup(t);
   for (const filename of [

@@ -4,8 +4,10 @@ const menuToggle = document.querySelector(".site-menu-toggle");
 if (menuToggle) {
   const menu = document.getElementById(menuToggle.getAttribute("aria-controls"));
   const compact = matchMedia("(max-width: 850px)");
+  const industriesMenu = menu.querySelector(".header-services");
   function setMenu(open) {
     menuToggle.setAttribute("aria-expanded", String(open));
+    if (!open && industriesMenu) industriesMenu.open = false;
   }
   menuToggle.hidden = false;
   menuToggle.addEventListener("click", () =>
@@ -20,6 +22,15 @@ if (menuToggle) {
       setMenu(false);
       menuToggle.focus();
     }
+  });
+  industriesMenu?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !industriesMenu.open) return;
+    event.stopPropagation();
+    industriesMenu.open = false;
+    industriesMenu.querySelector("summary").focus();
+  });
+  industriesMenu?.addEventListener("focusout", (event) => {
+    if (!industriesMenu.contains(event.relatedTarget)) industriesMenu.open = false;
   });
   menu.addEventListener("click", (event) => {
     if (!compact.matches || !event.target.closest("a")) return;
