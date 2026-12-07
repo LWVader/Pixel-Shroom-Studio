@@ -539,6 +539,7 @@ async function openWorkspace(session) {
     orders.hidden =
     stripePanel.hidden =
     $("admin-actions").hidden =
+    $("admin-directory").hidden =
     $("workflow-overview").hidden =
     $("campaign-publisher").hidden =
     monthlyPanel.hidden =

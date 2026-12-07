@@ -1904,3 +1904,50 @@ body[data-ad-layout="freeform"] .marketing-tools {
 .holiday-card-mode :is(#ad-copy-settings, .standard-ad-settings) {
   display: none;
 }
+
+/* Compact editor navigation keeps touch and keyboard access close to the canvas. */
+.workspace-shortcuts {
+  display: none;
+}
+.studio-toolbar .page-tabs button,
+.studio-toolbar .project-actions button,
+.workspace-top select,
+.transport button {
+  min-height: 44px;
+}
+.workspace-shortcuts a:focus-visible,
+.studio-toolbar :focus-visible,
+.workspace :focus-visible,
+.properties :focus-visible,
+#publishPage :focus-visible {
+  outline: 2px solid #b8ff65;
+  outline-offset: 3px;
+}
+#editorPage [tabindex="-1"] {
+  scroll-margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .workspace-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px clamp(12px, 2vw, 24px);
+    border-bottom: 1px solid #35383e;
+    background: #15181b;
+  }
+  .workspace-shortcuts a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid #494e54;
+    border-radius: 7px;
+    background: #232527;
+    color: #eeefef;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .workspace-shortcuts a:hover {
+    border-color: #b8ff65;
+  }
+}

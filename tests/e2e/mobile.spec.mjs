@@ -143,6 +143,18 @@ test("mobile homepage fits the viewport and the footer login opens", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   );
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(navigation).toBeHidden();
+  await menu.click();
+  await navigation.getByRole("link", { name: "Services" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(navigation).toBeHidden();
+  await menu.click();
+  await navigation.getByRole("link", { name: "Services" }).click();
+  await expect(page).toHaveURL(/#services$/);
+  await expect(navigation).toBeHidden();
   await expect(page.locator("#landing")).toBeVisible();
   await expect(page.locator("#monthly")).toBeVisible();
   await expect(page.locator(".asset-examples img")).toHaveCount(10);
@@ -160,7 +172,13 @@ test("AD Studio design layers fit a small viewport and can be edited without dra
   await page.goto("/admin.html");
   await page.getByLabel("Administrator password").fill(testPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  const directory = page.getByRole("navigation", { name: "Campaign admin sections" });
+  await directory.getByRole("link", { name: "Orders & briefs" }).click();
+  await expect(page.locator("#orders")).toBeFocused();
   await page.getByRole("link", { name: "Open AD Studio" }).click();
+  const editorPanels = page.getByRole("navigation", { name: "Editor panels" });
+  await editorPanels.getByRole("link", { name: "Ad settings" }).click();
+  await expect(page.locator("#ad-settings")).toBeFocused();
   await page.locator("#design-add-text").click();
   await page.locator("#layer-x").fill("20");
   await page.locator("#layer-x").press("Tab");

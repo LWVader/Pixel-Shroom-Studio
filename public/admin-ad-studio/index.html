@@ -11,13 +11,16 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap"
     />
     <!-- studio-styles -->
-    <link rel="stylesheet" href="dist/stdin-6L6I3SEL.css" />
+    <link rel="stylesheet" href="dist/stdin-HOZJPP4D.css" />
     <!-- /studio-styles -->
   </head>
   <body>
-    <header>
-      <a class="brand" href="/admin.html#ad-studio-view" aria-label="Back to Campaign Admin"
-        ><img class="studio-logo" src="assets/ad-studio-logo.png" alt="Pixel Shroom Studio logo" />
+    <header class="studio-toolbar">
+      <a
+        class="brand"
+        href="/admin.html#ad-studio-view"
+        aria-label="Pixel Shroom AD Studio, back to Campaign Admin"
+        ><img class="studio-logo" src="assets/ad-studio-logo.png" alt="" />
         <h1>Pixel Shroom <small>AD Studio</small></h1></a
       >
       <nav class="page-tabs" aria-label="Workspace pages">
@@ -35,8 +38,13 @@
       </div>
     </header>
     <div id="editorPage">
+      <nav class="workspace-shortcuts" aria-label="Editor panels">
+        <a href="#ad-preview">Preview</a>
+        <a href="#ad-layers">Layers</a>
+        <a href="#ad-settings">Ad settings</a>
+      </nav>
       <main>
-        <aside class="design-tools" aria-label="Design layers">
+        <aside id="ad-layers" tabindex="-1" class="design-tools" aria-label="Design layers">
           <div class="design-panel-title">
             <div>
               <span class="eyebrow">DESIGN WORKSPACE</span>
@@ -180,7 +188,7 @@
           </div>
           <p class="design-base"><span>Base creative</span><small>Managed in Ad settings</small></p>
           <p id="design-layer-empty" class="muted">No extra layers yet.</p>
-          <div id="design-layer-list" aria-label="Layers, topmost first"></div>
+          <div id="design-layer-list" role="group" aria-label="Layers, topmost first"></div>
           <div id="design-layer-properties" hidden>
             <h3>Layer properties</h3>
             <label>Name<input id="layer-name" maxlength="64" /></label>
@@ -285,7 +293,7 @@
             · MIT <a href="canvix/LICENSE.txt" target="_blank" rel="noopener">license</a>
           </div>
         </aside>
-        <section class="workspace">
+        <section id="ad-preview" tabindex="-1" class="workspace" aria-label="Live preview">
           <div class="workspace-top">
             <span><i></i> LIVE PREVIEW</span
             ><select id="ratio" aria-label="Aspect ratio">
@@ -341,7 +349,7 @@
             /><button id="snapshot" type="button">Download PNG frame</button>
           </div>
         </section>
-        <aside class="properties" aria-label="Ad settings">
+        <aside id="ad-settings" tabindex="-1" class="properties" aria-label="Ad settings">
           <div class="eyebrow">AD SETTINGS</div>
           <section class="marketing-start" aria-labelledby="marketing-title">
             <h2 id="marketing-title">Build a <em>campaign ad.</em></h2>
@@ -1151,7 +1159,7 @@ Art that breaks the frame.</textarea>
     </dialog>
     <div id="toast" role="status"></div>
     <!-- studio-script -->
-    <script type="module" src="dist/app-SZOWTS22.js"></script>
+    <script type="module" src="dist/app-TOZGPTU5.js"></script>
     <!-- /studio-script -->
   </body>
 </html>
