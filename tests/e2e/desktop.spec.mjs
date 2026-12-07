@@ -54,6 +54,13 @@ for (const { filter, serviceName, servicePath, cases, heading } of [
     cases: ["Static Bloom"],
     heading: "Music Release & Creator Campaign Visuals That Stop the Scroll",
   },
+  {
+    filter: "Gaming",
+    serviceName: "Explore game launch key art",
+    servicePath: "/services/game-launch-key-art",
+    cases: ["Mossbyte Games"],
+    heading: "Video Game Launch Key Art & Campaign Visuals That Stop the Scroll",
+  },
 ]) {
   test(`${filter} campaign links preserve portfolio filtering and lead to checkout`, async ({
     page,

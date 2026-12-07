@@ -163,10 +163,11 @@ test("homepage links all canonical service pages and publishes accurate offer an
   );
 });
 
-test("food and music service FAQ schema matches each published FAQ", async (t) => {
+test("campaign service FAQ schema matches each published FAQ", async (t) => {
   const site = await setup(t);
   for (const path of [
     "/services/food-beverage-campaign-visuals",
+    "/services/game-launch-key-art",
     "/services/music-creator-launch-visuals",
   ]) {
     const response = await site.call(path);
