@@ -47,7 +47,24 @@ const retargeted = new Map([
   ["/admin-ad-studio", "/admin-ad-studio/"],
   ["/work", "/#work"],
   ["/contact", "/#contact"],
-  ["/contact.html", "/#contact"],
+]);
+// The former artwork storefront used query strings for genres, serials, and asset versions.
+const retiredStorefrontPaths = new Set([
+  "/all-artwork.html",
+  "/contact.html",
+  "/cookies.html",
+  "/faq.html",
+  "/genre.html",
+  "/how-it-works.html",
+  "/terms.html",
+  "/usage-rights.html",
+  "/verify.html",
+  "/app.js",
+  "/contact.js",
+  "/storefront.css",
+  "/styles.css",
+  "/verify.css",
+  "/verify.js",
 ]);
 const apiHeaders = {
   "Cache-Control": "no-store",
@@ -567,6 +584,19 @@ export default {
     }
 
     if (!["GET", "HEAD"].includes(request.method)) return methodNotAllowed("GET, HEAD");
+    if (retiredStorefrontPaths.has(url.pathname)) {
+      if (!url.pathname.endsWith(".html")) {
+        return new Response(null, { status: 410, headers: apiHeaders });
+      }
+      const page = await env.ASSETS.fetch(
+        new Request(new URL("/404.html", url.origin), {
+          method: request.method,
+        }),
+      );
+      const headers = new Headers(page.headers);
+      headers.set("Cache-Control", "no-store");
+      return new Response(request.method === "HEAD" ? null : page.body, { status: 410, headers });
+    }
     if (url.pathname.startsWith("/campaigns/")) return campaignShareRoute(request, env, url);
     const linkedCampaign = url.searchParams.get("campaign");
     if (
