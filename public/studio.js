@@ -345,6 +345,13 @@ export function wireCheckout(button, status, extra = {}) {
   });
 }
 
+function showAttentionContact(status, message) {
+  const contact = document.createElement("a");
+  contact.href = "mailto:lwvader@pixelshroomstudio.com?subject=Attention%20Pack";
+  contact.textContent = "Email about an order.";
+  status.replaceChildren(message + " ", contact);
+}
+
 const attention = document.querySelector('[data-checkout="attention"]');
 if (attention) {
   const status = document.querySelector("#order-status");
@@ -355,11 +362,7 @@ if (attention) {
         wireCheckout(attention, status);
         status.textContent = "Secure checkout through Stripe.";
       } else {
-        status.replaceChildren("Online checkout is currently unavailable. ");
-        const contact = document.createElement("a");
-        contact.href = "mailto:lwvader@pixelshroomstudio.com?subject=Attention%20Pack";
-        contact.textContent = "Email about an order.";
-        status.append(contact);
+        showAttentionContact(status, "Online checkout is currently unavailable.");
       }
       const monthly = document.querySelector("#monthly");
       if (monthly && offers.monthly && offers.billingPortal) {
@@ -386,6 +389,6 @@ if (attention) {
       }
     })
     .catch(() => {
-      status.textContent = "Checkout is temporarily unavailable. Email the studio for help.";
+      showAttentionContact(status, "Checkout is temporarily unavailable.");
     });
 }
