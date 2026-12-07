@@ -68,6 +68,7 @@ const cases = {
   },
   moss: {
     name: "Mossbyte Games",
+    sector: "games",
     image: "mossbyte",
     alt: "An astronaut explores an alien forest beside an enormous pink mushroom.",
     brief:
