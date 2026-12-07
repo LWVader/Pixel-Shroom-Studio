@@ -89,6 +89,23 @@ for (const { filter, serviceName, servicePath, cases, heading } of [
   });
 }
 
+test("homepage leads with the Attention Pack and offers an email fallback if checkout is down", async ({
+  page,
+}) => {
+  await page.route("**/api/campaign-orders*", (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Surreal Campaign Art & Product Launch Visuals for Modern Brands",
+  );
+  await page.locator(".hero").getByRole("link", { name: "Get the $79 Attention Pack" }).click();
+  await expect(page).toHaveURL(/#pack$/);
+  await expect(page.locator("#pack")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Buy the Attention Pack" })).toBeDisabled();
+  await expect(
+    page.locator("#order-status").getByRole("link", { name: "Email about an order." }),
+  ).toHaveAttribute("href", /mailto:lwvader@pixelshroomstudio\.com/);
+});
+
 test("homepage shows both service offers and independent fictional examples", async ({ page }) => {
   await page.goto("/");
   await expect(
