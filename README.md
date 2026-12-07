@@ -110,7 +110,7 @@ The repository includes the active prebuilt AD Studio assets in `public/admin-ad
 ## Email a finished ZIP
 
 1. Open the buyer’s order in Campaign Admin. A paid Monthly Asset Pack subscription is registered automatically on the verified Stripe return, without requiring a creative brief. Confirm the matching Stripe invoice before every monthly delivery of 10 independent, randomly themed backgrounds.
-2. Select **Compose in Gmail**. Verify the From address is `weirichloren@gmail.com`, attach the ZIP, and send it from Gmail. If Gmail opens the inbox, compose a message in that account using the buyer’s email from the order.
+2. Select **Compose in Gmail**. Verify the From address uses your studio delivery account, attach the ZIP, and send it from Gmail. If Gmail opens the inbox, compose a message in that account using the buyer’s email from the order.
 3. Select **Mark email sent** after sending. For another ZIP, select **Record another send** after the next email goes out.
 
 Stripe Dashboard shows paid orders from buyers who leave before returning to the site or, for Attention Packs, before submitting a brief. Follow up with those buyers separately. The checkout return page confirms Monthly Asset Pack subscriptions without a creative brief; Attention Pack buyers still submit a brief and may add a landing page.

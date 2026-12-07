@@ -19,7 +19,7 @@ function showThanks(order) {
   }
   title.textContent = "Brief received.";
   status.textContent =
-    "Your Attention Pack brief is in. I’ll send the finished ZIP from weirichloren@gmail.com to the email address you used at checkout.";
+    "Your Attention Pack brief is in. I’ll send the finished ZIP to the email address you used at checkout.";
   if (order.canAddLanding) {
     const panel = document.querySelector("#addon-panel");
     const confirm = panel.querySelector("#addon-confirm");

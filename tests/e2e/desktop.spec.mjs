@@ -190,7 +190,9 @@ test("mock Stripe checkout, campaign brief and footer admin delivery", async ({
   await page.getByLabel("What are you launching?").fill("A new winter roast.");
   await page.getByRole("button", { name: "Send the campaign brief" }).click();
   await expect(page.getByRole("heading", { name: "Brief received." })).toBeVisible();
-  await expect(page.locator("#brief-status")).toContainText("weirichloren@gmail.com");
+  await expect(page.locator("#brief-status")).toContainText(
+    "to the email address you used at checkout",
+  );
   await expect(page.getByRole("button", { name: "Continue to Stripe" })).toBeDisabled();
   await page
     .getByLabel("Want a basic one-page landing page to match your brand? Add for $199.")
@@ -222,7 +224,8 @@ test("mock Stripe checkout, campaign brief and footer admin delivery", async ({
   const compose = new URL(
     await order.getByRole("link", { name: "Compose in Gmail" }).getAttribute("href"),
   );
-  expect(decodeURIComponent(compose.pathname)).toContain("weirichloren@gmail.com");
+  expect(compose.origin).toBe("https://mail.google.com");
+  expect(compose.searchParams.get("body")).toContain("LWVader");
   expect(compose.searchParams.get("to")).toBe("campaign-buyer@example.test");
   page.once("dialog", (dialog) => dialog.accept());
   await order.getByRole("button", { name: "Mark email sent" }).click();

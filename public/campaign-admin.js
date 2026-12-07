@@ -6,7 +6,6 @@ const list = $("order-list");
 const panel = $("order-detail");
 const markSent = $("mark-email-sent");
 const status = $("detail-status");
-const deliverySender = "weirichloren@gmail.com";
 const offers = { attention: "Attention Pack", monthly: "Monthly Asset Pack" };
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 let rows = [];
@@ -191,7 +190,8 @@ function openOrder(order) {
 }
 
 function renderDelivery(order) {
-  const deliveryInstruction = `In Gmail, check that the From address is ${deliverySender} and attach the finished ZIP before sending.`;
+  const deliveryInstruction =
+    "In Gmail, check that the From address uses your studio delivery account and attach the finished ZIP before sending.";
   $("delivery-help").textContent =
     order.offer === "monthly"
       ? `Use the Monthly Asset Pack delivery panel for automatic sends. Only use this manual fallback after checking the invoice and delivery log to avoid duplicate delivery. ${deliveryInstruction}`
@@ -201,7 +201,7 @@ function renderDelivery(order) {
     : "No delivery email recorded yet.";
   markSent.textContent = order.email_delivered_at ? "Record another send" : "Mark email sent";
 
-  const draft = new URL(`https://mail.google.com/mail/u/${encodeURIComponent(deliverySender)}/`);
+  const draft = new URL("https://mail.google.com/mail/");
   draft.search = new URLSearchParams({
     view: "cm",
     fs: "1",
@@ -210,8 +210,8 @@ function renderDelivery(order) {
     su: `Pixel Shroom Studio | Your ${offers[order.offer]}`,
     body:
       order.offer === "monthly"
-        ? "Hi,\r\n\r\nYour Monthly Asset Pack ZIP with 10 fresh backgrounds is attached.\r\n\r\nThanks,\r\nLoren\r\nPixel Shroom Studio"
-        : "Hi,\r\n\r\nYour finished campaign ZIP is attached.\r\n\r\nThanks,\r\nLoren\r\nPixel Shroom Studio",
+        ? "Hi,\r\n\r\nYour Monthly Asset Pack ZIP with 10 fresh backgrounds is attached.\r\n\r\nThanks,\r\nLWVader\r\nPixel Shroom Studio"
+        : "Hi,\r\n\r\nYour finished campaign ZIP is attached.\r\n\r\nThanks,\r\nLWVader\r\nPixel Shroom Studio",
   }).toString();
   $("compose-email").href = draft.href;
 }
