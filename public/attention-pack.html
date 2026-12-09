@@ -36,22 +36,26 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Product",
-        "name": "Pixel Shroom Studio Attention Pack",
+        "@type": "Service",
+        "@id": "https://www.pixelshroomstudio.com/attention-pack#service",
+        "name": "The Attention Pack",
+        "serviceType": "Custom campaign visual design",
         "description": "Five coordinated, custom AI-assisted campaign visuals, art-directed around your product and audience. Ready-to-use JPG or PNG files delivered by email in one ZIP.",
         "image": "https://www.pixelshroomstudio.com/assets/campaign-examples/attention-pack-share.jpg",
         "url": "https://www.pixelshroomstudio.com/attention-pack",
-        "brand": { "@type": "Brand", "name": "Pixel Shroom Studio" },
+        "areaServed": "US",
+        "provider": {
+          "@type": "Organization",
+          "@id": "https://www.pixelshroomstudio.com/#studio",
+          "name": "Pixel Shroom Studio",
+          "url": "https://www.pixelshroomstudio.com/"
+        },
         "offers": {
           "@type": "Offer",
           "price": "79.00",
           "priceCurrency": "USD",
           "url": "https://www.pixelshroomstudio.com/attention-pack",
-          "seller": {
-            "@type": "Organization",
-            "name": "Pixel Shroom Studio",
-            "url": "https://www.pixelshroomstudio.com/"
-          }
+          "seller": { "@id": "https://www.pixelshroomstudio.com/#studio" }
         }
       }
     </script>

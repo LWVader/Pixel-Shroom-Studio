@@ -163,6 +163,29 @@ test("homepage links all canonical service pages and publishes accurate offer an
   );
 });
 
+test("Attention Pack publishes a service offer consistent with the homepage catalog", async (t) => {
+  const site = await setup(t);
+  const response = await site.call("/attention-pack");
+  assert.equal(response.status, 200);
+  const markup = await response.text();
+  const parseSchema = (html) =>
+    JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)[1]);
+
+  const pack = parseSchema(markup);
+  const homepage = parseSchema(await (await site.call("/")).text());
+  const studio = homepage["@graph"].find((item) => item["@type"] === "Organization");
+  const catalogOffer = studio.hasOfferCatalog.itemListElement.find((item) => item.url === pack.url);
+
+  assert.equal(pack["@type"], "Service");
+  assert.equal(pack["@id"], catalogOffer.itemOffered["@id"]);
+  assert.equal(pack.provider["@id"], studio["@id"]);
+  assert.deepEqual(pack.offers.seller, catalogOffer.seller);
+  assert.equal(pack.offers["@type"], "Offer");
+  assert.equal(pack.offers.price, catalogOffer.price);
+  assert.equal(pack.offers.priceCurrency, catalogOffer.priceCurrency);
+  assert.match(markup, /<b>\$79<\/b>/);
+});
+
 test("campaign service FAQ schema matches each published FAQ", async (t) => {
   const site = await setup(t);
   for (const path of [
